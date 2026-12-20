@@ -4,6 +4,9 @@ Pipeline diario de ventas de una tienda online. Carga los CSV de `data/inbox/`
 en SQLite, los transforma con el SQL de `sql/` y escribe `daily_sales.csv` y
 `top_customers.csv` en `output/`.
 
+**Al empezar una sesión, lee [`docs/STATUS.md`](docs/STATUS.md); al terminar,
+actualízalo.**
+
 **Antes de tocar el pipeline, lee [`docs/analysis.md`](docs/analysis.md)**: cómo
 funciona hoy, en qué incumple el contrato y qué no cubren los tests.
 
