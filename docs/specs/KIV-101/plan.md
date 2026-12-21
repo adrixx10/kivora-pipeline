@@ -1,7 +1,7 @@
 # KIV-101 · Plan de implementación
 
-**Estado: borrador del agente, sin revisar.** Desarrolla [`spec.md`](spec.md). Los
-códigos R (requisitos), E (escenarios) y A–P (decisiones) son los de la
+**Estado: revisado.** Desarrolla [`spec.md`](spec.md). Los cambios sobre el borrador
+están en [Revisión del plan](#revisión-del-plan). Los códigos R (requisitos), E (escenarios) y A–P (decisiones) son los de la
 especificación.
 
 ## Enfoque
@@ -39,6 +39,8 @@ CSV y JSON ─> raw_* ─> versión vigente y validación ─> sales ─┬─> 
 | `sql/daily_customer_metrics.sql` | Nuevo |
 | `acceptance/kiv_101.py`, `tasks.py` | Nuevo oráculo y su tarea `acceptance` |
 | `tests/` | Tests nuevos, por tema |
+| `docs/specs/KIV-101/mutants.py` | Nuevo: comprueba que los tests detectan roturas |
+| `docs/report.md` | Registro de cada tarea (regla 6) |
 
 ## Reglas para todas las tareas
 
@@ -51,27 +53,52 @@ CSV y JSON ─> raw_* ─> versión vigente y validación ─> sales ─┬─> 
 4. No se copian cifras de la salida del pipeline: las esperadas salen de `spec.md`.
 5. Si un resultado no coincide con la especificación, se para y se decide. No se
    ajusta el valor esperado.
+6. Al cerrar cada tarea se apunta en `docs/report.md`, en el mismo commit: qué
+   feedback hubo (tests, `acceptance` o revisión), qué cambió y por qué se da por
+   terminada.
 
 ## Tareas
 
 ### T1. Oráculo de aceptación
 
-`uv run python tasks.py acceptance` ejecuta el pipeline con la interfaz de
-Plataforma y compara su salida con las líneas de la especificación.
+**Es el primer commit de la fase 4.** El mecanismo de la fase 3 que lo usa como señal
+de parada ya existirá, y tiene que funcionar también antes de T1.
 
-- E1 a E23 usan una copia temporal de las carpetas `2026-09-01` a `2026-09-07` de
-  `data/inbox/`. Así no cambian al recibir más días.
-- E24 a E38 usan inboxes sintéticos temporales.
-- E39 a E41 comprueban repetición, entrada intacta y lista vacía. E42 se comprueba
-  en T9, porque hay que forzar un fallo dentro del programa.
-- Imprime una línea por escenario. Sale con 0 solo si todos pasan. Una excepción o
-  un fichero que falta cuenta como escenario fallido.
+`uv run python tasks.py acceptance` ejecuta siempre el pipeline con la interfaz de
+Plataforma (`python -m kivora --inbox … --reference … --out …`), con la salida en una
+carpeta temporal. Tiene dos partes.
+
+**Parte 1: escenarios de la especificación, con cifras exactas.** Incluye los 42.
+
+| Escenarios | Entrada |
+| --- | --- |
+| E1 a E21 | Copia temporal de las carpetas `2026-09-01` a `2026-09-07` de `data/inbox/` |
+| E22 y E23 | La misma copia, con un fichero dañado o ausente |
+| E24 a E38 | Inboxes sintéticos temporales |
+| E39 a E41 | Repetición, entrada intacta y lista vacía |
+| E42 | La copia con un fichero dañado: `all_input_files_readable` falla y la salida es 0 |
+
+**Parte 2: `data/inbox/` completo,** con los días que haya. Solo comprueba lo que no
+depende de ellos:
+
+- El código de salida es 0.
+- Existen `daily_customer_metrics.csv`, `rejected.csv` y `quality_report.json`, con las
+  columnas o el formato de R12, R14 y R16.
+- Los seis controles pasan.
+- La suma de `gross_amount` de `daily_customer_metrics.csv` es igual a la de
+  `daily_sales.csv`, calculada desde los ficheros y no desde el control.
+
+Imprime una línea por escenario y por comprobación. **Sale con 0 si todo pasa y con 1
+si algo falla.** Una excepción o un fichero que falta cuenta como fallo.
 
 **Verificación**
-- `uv run python tasks.py acceptance` termina con código 1 y lista los escenarios
-  que fallan, sin romperse porque falten las salidas nuevas.
+- `uv run python tasks.py acceptance` termina con código 1 y lista lo que falla en las
+  dos partes, sin romperse porque falten las salidas nuevas.
 - Las líneas esperadas coinciden con las de `explore.py`.
 - Al alterar a mano una cifra esperada, ese escenario falla.
+- `git status` no muestra cambios en `data/inbox/` después de ejecutarlo.
+- El mecanismo de la fase 3 se prueba en los tres casos: `acceptance` no existe (hoy
+  `tasks.py` responde con código 2), falla (1) y pasa (0).
 
 ### T2. Carga de devoluciones y ficheros ilegibles (R6, R10, R22, R24)
 
@@ -178,8 +205,8 @@ En `kivora/refunds.py`:
   siempre llevan cabecera.
 
 **Verificación**: `uv run pytest tests/test_metrics.py tests/test_rejected.py -q`
-- Un cliente con dos pedidos y dos devoluciones el mismo día tiene una fila y no
-  duplica importes.
+- Los tests de devolución parcial, importe neto y duplicidades de
+  [Tests que pide el enunciado](#tests-que-pide-el-enunciado).
 - Día solo con devolución: neto negativo y última compra anterior (E8).
 - `acceptance`: pasan E1 a E15, E18, E21 y E24 a E38.
 
@@ -192,14 +219,13 @@ intermedios.
 - **Cada control sabe fallar.** Un test por control altera la tabla final (por
   ejemplo, un neto incorrecto o una fila repetida) y espera `passed: false` con el
   número de registros.
-- E42: con un control fallido, `python -m kivora` termina con 0.
-- `acceptance`: pasan E19, E22 y E23.
+- `acceptance`: pasan E19, E22, E23 y E42.
 
 ### T10. Ejecución de extremo a extremo (R17, R20 a R23)
 
 **Verificación**
-- `uv run python tasks.py acceptance`: pasan E39, E40, E41 y todos los demás, con
-  código 0.
+- `uv run python tasks.py acceptance`: pasan E39, E40, E41, todos los demás y la parte 2
+  (`data/inbox/` completo), con código 0.
 - Dos ejecuciones con distinto `PYTHONHASHSEED` dan ficheros idénticos.
 - Un inbox sin carpetas termina con 0 y ficheros solo con cabecera.
 - Los mismos datos reales, desplazados a diciembre, conservan las reglas de R4.
@@ -207,33 +233,30 @@ intermedios.
 
 ### T11. Comprobar que los tests detectan roturas
 
-Aplicar cada rotura en una copia temporal, ejecutar los tests y exigir que alguno
-falle. Cubre los siete casos del enunciado:
+`docs/specs/KIV-101/mutants.py` copia el proyecto a una carpeta temporal, aplica una
+rotura cada vez y ejecuta allí los tests. Sustituye a `docs/analysis/mutants.py`, que
+dejará de funcionar al cambiar el SQL.
 
-| Caso del enunciado | Rotura |
-| --- | --- |
-| Duplicados | No elegir la última versión; no deduplicar `refund_id` |
-| Nulos | Quitar `UNKNOWN`; aceptar un importe nulo como cero |
-| Devolución parcial | Restar el pedido entero |
-| Varias devoluciones | Usar solo la primera |
-| Devolución sin pedido | Descartarla sin informar |
-| Importe neto | Sumar lo devuelto |
-| Duplicidades en los `JOIN` | Unir con pagos sin `EXISTS`; unir pedidos y devoluciones antes de agregar |
+- Aplica las roturas de [Tests que pide el enunciado](#tests-que-pide-el-enunciado) y
+  exige que falle **el test indicado en la tabla**, no cualquiera.
+- Aplica otras cuatro y exige que falle algún test: fecha en UTC, sin conversión de
+  moneda, exceso comparado en EUR y sin filtro de cancelados.
+- Si no encuentra el texto que debe cambiar, da error: una rotura que no se aplica no
+  cuenta como detectada.
+- Sale con 0 solo si los tests pasan sin roturas y se detectan todas.
 
-También: fecha en UTC, sin conversión de moneda, comparar el exceso en EUR y quitar el
-filtro de cancelados.
-
-**Verificación**: todas las roturas se detectan. Si una sobrevive, se añade el test que
-falta.
+**Verificación**: `uv run python docs/specs/KIV-101/mutants.py` termina con 0. Si una
+rotura sobrevive, se añade el test que falta.
 
 ### T12. Documentación
 
 - `docs/data-contracts/`: contratos de `daily_customer_metrics` y `rejected`.
 - `docs/sources.md`: `refunds.json` y qué se hace con un fichero ilegible.
-- `README.md` y `CLAUDE.md`: salidas nuevas y tarea `acceptance`.
+- `README.md` y `CLAUDE.md`: salidas nuevas, tarea `acceptance` y el nuevo `mutants.py`
+  en lugar del de la fase 1.
 - `kivora/check.py`: ficheros y columnas nuevas. El neto sí puede ser negativo.
 - `docs/analysis.md` y `docs/analysis/`: indicar que describen el código del tag
-  `phase-1`. `mutants.py` modifica el SQL antiguo y dejará de funcionar.
+  `phase-1`, y que `docs/analysis/mutants.py` solo funciona en ese tag.
 
 **Verificación**: `run`, `test`, `check` y `acceptance` terminan con 0, y todos los
 comandos documentados se han ejecutado.
@@ -245,10 +268,37 @@ comandos documentados se han ejecutado.
   pueden cambiar días pasados.
 - Aviso a Dirección Comercial, con las cifras de `daily_sales` y `top_customers` antes
   y después. Lo envía el responsable del repositorio.
-- `docs/report.md` (vueltas del ciclo y trazabilidad) y `docs/STATUS.md`.
+- `docs/report.md`: revisar el registro de las tareas y añadir la trazabilidad.
+- `docs/STATUS.md`.
 
 **Verificación**: cada cifra de la respuesta aparece en la salida del pipeline, y
 `git status` no muestra cambios inesperados.
+
+## Tests que pide el enunciado
+
+Los siete casos de la fase 4 de `assignment.md`. Cada test tiene que fallar con su
+rotura (T11).
+
+| Caso | Test | Fichero | Escenarios | Tarea | Rotura que debe detectar |
+| --- | --- | --- | --- | --- | --- |
+| 1. Duplicados | `test_repeated_order_counts_once` | `tests/test_sales.py` | E13 | T4 | No elegir la última versión del pedido |
+| 1. Duplicados | `test_repeated_refund_counts_once` | `tests/test_refunds.py` | E7, E31 | T7 | No deduplicar por `refund_id` |
+| 2. Nulos | `test_missing_country_is_unknown` | `tests/test_sales.py` | E10, E30 | T4 | Dejar el país vacío |
+| 2. Nulos | `test_null_refund_amount_is_rejected` | `tests/test_refunds.py` | E28 | T7 | Tratar un importe nulo como cero válido |
+| 3. Devolución parcial | `test_partial_refund_subtracts_only_its_amount` | `tests/test_metrics.py` | E7, E8 | T8 | Restar el importe del pedido entero |
+| 4. Varias devoluciones | `test_several_refunds_of_one_order_all_count` | `tests/test_refunds.py` | E1, E25 | T7 | Usar solo la primera de cada pedido |
+| 5. Devolución sin pedido | `test_refund_without_order_is_rejected` | `tests/test_refunds.py` | E5 | T7 | Descartarla sin informar |
+| 6. Importe neto | `test_net_amount_is_gross_minus_refunded` | `tests/test_metrics.py` | E2, E8 | T8 | Sumar lo devuelto en vez de restarlo |
+| 7. Duplicidades tras los `JOIN` | `test_split_payments_do_not_duplicate_order` | `tests/test_sales.py` | E4 | T4 | Unir con pagos sin `EXISTS` |
+| 7. Duplicidades tras los `JOIN` | `test_orders_and_refunds_same_day_do_not_multiply` | `tests/test_metrics.py` | E9, E11 | T8 | Unir pedidos y devoluciones antes de agregar |
+
+- **Devolución parcial:** un pedido de 100.00 con una devolución de 30.00 otro día.
+  Se espera devuelto 30.00, bruto intacto y pedido contado.
+- **Importe neto:** un día con compra y devolución (neto positivo) y otro solo con
+  devolución (neto negativo). Los netos esperados se escriben como cifras, sin
+  calcularlos en el test.
+- **`JOIN`:** un cliente con dos pedidos y dos devoluciones el mismo día. Se espera una
+  fila, con 2 pedidos, 2 devoluciones y sus importes sin multiplicar.
 
 ## Trazabilidad
 
@@ -274,13 +324,25 @@ comandos documentados se han ejecutado.
 | --- | --- |
 | `explore.py` y el pipeline comparten un mismo error de interpretación | El oráculo usa las líneas de la especificación, ya contrastadas aparte por el responsable |
 | Ajustarse a los datos de ejemplo | Casos sintéticos en invierno, y búsqueda de valores fijos en T10 |
-| La entrega 2 cambia los totales | `acceptance` usa solo los días 1 a 7 |
+| La entrega 2 cambia los totales | Las cifras exactas usan solo los días 1 a 7; sobre el inbox completo se comprueba lo que no depende de los días |
+| `acceptance` está en rojo de T1 a T9, y el mecanismo de la fase 3 podría impedir cerrar tareas intermedias | Decidir en la fase 3 cómo distingue el cierre de una tarea del final de la fase |
 | Un CSV cortado a mitad de fila conserva la cabecera y parece legible | Se detecta solo la última fila, si queda incompleta. Las que faltan no se pueden detectar |
 | Un cambio en la base altera las tres tablas a la vez | Una tarea por tabla, y `acceptance` en cada commit |
 
-## Dudas para la revisión
+## Revisión del plan
 
-1. ¿`acceptance` debe incluir los casos sintéticos, o basta con cubrirlos con pytest?
-2. ¿Las devoluciones se clasifican en Python, como se propone, o en SQL con una
-   consulta recursiva? Python es más legible; SQL mantendría toda la lógica junta.
-3. ¿T11 se queda como script del repositorio o es una comprobación puntual?
+Cambios sobre el borrador (commit `919c03d`).
+
+| Qué se cambió | Por qué | Quién lo propuso |
+| --- | --- | --- |
+| `acceptance` se ejecuta también sobre `data/inbox/` completo (T1, T10) | `assignment.md` lo pide en la fase 4. El borrador solo usaba una copia de los días 1 a 7 | Responsable |
+| Tabla con los siete casos de test del enunciado, enlazada con T11 | Estaban repartidos, y la devolución parcial y el neto no tenían un test claro | Responsable |
+| Nombres de los tests y rotura asociada a cada uno | T11 puede exigir que falle el test previsto, y no otro por casualidad | Agente |
+| Regla 6: registro en `docs/report.md` al cerrar cada tarea | Evita reconstruir el ciclo de trabajo al final | Responsable |
+| T1 es el primer commit de la fase 4, y el mecanismo de la fase 3 funciona sin `acceptance` | Ese mecanismo existirá antes que `acceptance` | Responsable |
+| Códigos de salida 0 y 1 fijados, y prueba del mecanismo en los tres casos | Permite distinguir "no existe" (2) de "falla" (1) | Agente |
+| `acceptance` incluye los 42 escenarios, también los sintéticos | Resuelve una duda del borrador: es el oráculo de toda la especificación | Responsable |
+| E42 pasa a `acceptance`, con un fichero dañado | El borrador lo dejaba en pytest. Así se fuerza un control fallido sin alterar el programa | Agente |
+| Las devoluciones se clasifican en Python | Resuelve una duda del borrador: se lee y se prueba mejor que en SQL | Propuesto por el agente, confirmado por el responsable |
+| T11 queda como script en `docs/specs/KIV-101/mutants.py` | Resuelve una duda del borrador: sustituye al de la fase 1, que dejará de funcionar | Responsable |
+| Riesgo nuevo: `acceptance` en rojo de T1 a T9 | Una señal de parada estricta podría bloquear el cierre de las tareas intermedias | Agente |
