@@ -126,8 +126,6 @@ def own_problem(row, source, date_field, amount_field, rates):
     """Primer problema de datos del propio registro, o None (B8)."""
     if parse_time(row[date_field]) is None:
         return "invalid_date"
-    if source == "orders" and row["status"] not in ("confirmed", "cancelled"):
-        return "invalid_status"
     if parse_amount(row[amount_field], source) is None:
         return "invalid_amount"
     if row["currency"] not in rates:
@@ -169,15 +167,11 @@ def classify_orders(data, rates, rejected):
             continue
         # Con el mismo updated_at gana la última recibida.
         _, last = max(enumerate(rows), key=lambda x: (parse_time(x[1]["updated_at"]), x[0]))
-        problem = own_problem(last, "orders", "created_at", "total_amount", rates)
-        unknown_status = last["status"] not in ("confirmed", "cancelled")
-        # Un pedido cancelado o no cobrado no es un problema de datos (D1), pero
-        # con un estado desconocido no se puede saber si es una venta (P10).
         if last["status"] == "cancelled":
             not_sales[order_id] = "order_cancelled"
-        elif order_id not in captured and not unknown_status:
+        elif order_id not in captured:
             not_sales[order_id] = "order_not_paid"
-        elif problem:
+        elif problem := own_problem(last, "orders", "created_at", "total_amount", rates):
             reject(rejected, "orders", order_id, problem, last, "total_amount")
             not_sales[order_id] = "order_rejected"
         else:

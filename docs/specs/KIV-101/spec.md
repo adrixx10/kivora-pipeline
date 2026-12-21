@@ -46,8 +46,8 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
 - **R2. Venta.** Un pedido cuenta si su última versión no está cancelada y tiene
   al menos un pago `captured`. Cuenta una vez y entero, tenga los pagos que tenga.
   Un importe cero es válido (puede ser un cupón del 100 %) y cuenta como pedido.
-  Si su `status` no es `confirmed` ni `cancelled`, el pedido se rechaza, esté
-  cobrado o no. Un pago con un estado distinto de `captured` no cuenta como cobrado.
+  Un `status` desconocido no impide que cuente: solo excluye `cancelled`. Un pago
+  solo está cobrado si su estado es exactamente `captured`.
 - **R3. Importe en euros.** Se usa el importe de la última versión. Cada pedido
   y cada devolución se convierte con la tabla de tipos de cambio y se redondea a
   dos decimales (la mitad, hacia arriba) antes de sumar.
@@ -109,16 +109,15 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   | ---: | --- | --- | --- |
   | 1 | `missing_id` | ambos | No trae identificador |
   | 2 | `invalid_date` | ambos | Falta una fecha necesaria o no se puede leer |
-  | 3 | `invalid_status` | `orders` | Estado distinto de `confirmed` y `cancelled` |
-  | 4 | `invalid_amount` | ambos | Importe vacío, ilegible o negativo. En `refunds`, también cero |
-  | 5 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
-  | 6 | `order_not_found` | `refunds` | El pedido no existe |
-  | 7 | `order_rejected` | `refunds` | El pedido fue rechazado |
-  | 8 | `order_cancelled` | `refunds` | El pedido está cancelado |
-  | 9 | `order_not_paid` | `refunds` | El pedido no está cobrado |
-  | 10 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
-  | 11 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
-  | 12 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
+  | 3 | `invalid_amount` | ambos | Importe vacío, ilegible o negativo. En `refunds`, también cero |
+  | 4 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
+  | 5 | `order_not_found` | `refunds` | El pedido no existe |
+  | 6 | `order_rejected` | `refunds` | El pedido fue rechazado |
+  | 7 | `order_cancelled` | `refunds` | El pedido está cancelado |
+  | 8 | `order_not_paid` | `refunds` | El pedido no está cobrado |
+  | 9 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
+  | 10 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
+  | 11 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
 
 ### `quality_report.json`
 
@@ -581,18 +580,14 @@ cobrado, de 4.00. Cuenta entero.
 2026-12-15,C1,ES,1,10.00,0.00,10.00,0,2026-12-15
 ```
 
-**E38. Estados desconocidos** (R2, R7, R13, R15). K1 (10.00) está cobrado, pero su
-`status` es `on_hold`: se rechaza, y también su devolución R1. K2 (20.00) está
-confirmado y su único pago está `pending`: no cuenta ni aparece en `rejected.csv`.
-K3 (30.00) cuenta con normalidad.
+**E38. Estados desconocidos** (R2). K1 (10.00) está cobrado y su `status` es
+`on_hold`: no está cancelado, así que cuenta, y su devolución R1 se acepta. K2
+(20.00) está confirmado y su único pago está `pending`: no cuenta ni aparece en
+`rejected.csv`. K3 (30.00) cuenta con normalidad. No hay rechazos.
 
 ```text
-2026-12-15,C1,ES,1,30.00,0.00,30.00,0,2026-12-15
-```
-
-```text
-orders,K1,invalid_status,2026-12-15,10.00,EUR
-refunds,R1,order_rejected,2026-12-16,5.00,EUR
+2026-12-15,C1,ES,2,40.00,0.00,40.00,0,2026-12-15
+2026-12-16,C1,ES,0,0.00,5.00,-5.00,1,2026-12-15
 ```
 
 ### Ejecución
@@ -652,7 +647,7 @@ Todas están decididas. P1 a P10 surgieron al escribir los requisitos.
 | P7 | ¿Qué es `day` en `rejected.csv`? | Carpeta de origen / fecha del registro | Carpeta de origen | Existe aunque la fecha sea ilegible y permite localizar el registro | E23, E28 |
 | P8 | ¿Y si un fichero entero no se puede leer? | Detener / informar y seguir | Seguir, con salida 0, un control propio y un aviso | Plataforma recibe siempre los ficheros, y queda dicho que las cifras están incompletas | E22 |
 | P9 | ¿Y si falta un `orders.csv`, `customers.csv` o `payments.csv`? | Tratarlo como ilegible / ignorarlo | Como ilegible | La documentación solo permite que falte `refunds.json`; ignorarlo ocultaría ventas perdidas | E23 |
-| P10 | ¿Y si un pedido o un pago trae un estado desconocido? | Pedido: rechazar / contarlo por no estar cancelado. Pago: no cobrado / cobrado | El pedido se rechaza con `invalid_status`; el pago no cuenta como cobrado | Un estado que no conocemos no permite saber si es una venta | E38 |
+| P10 | ¿Y si un pedido o un pago trae un estado desconocido? | Pedido: contarlo por no estar cancelado / rechazarlo. Pago: no cobrado / cobrado | Seguir el contrato: el pedido cuenta si no está cancelado y tiene algún pago `captured`; un pago solo está cobrado si su estado es exactamente `captured` | Es el contrato que consume Dirección Comercial y no cambia con este ticket | E38 |
 
 ### Consecuencias
 
@@ -671,10 +666,10 @@ Todas están decididas. P1 a P10 surgieron al escribir los requisitos.
   contrato no es de Finanzas ni cambia con este ticket. Si la tienda no
   registra ningún pago en los cupones del 100 %, esos pedidos no contarán ni
   saldrán en `rejected.csv`.
-- **R2 es más estricta que la letra del contrato de `daily_sales`.** El contrato
-  solo excluye `cancelled`: un pedido cobrado con un estado desconocido sería una
-  venta. Aquí se rechaza y se informa. Las fuentes solo documentan `confirmed` y
-  `cancelled`, así que hoy no cambia ninguna cifra.
+- **Un estado de pago desconocido no deja rastro.** Si es el único pago de un
+  pedido, este no cuenta ni sale en `rejected.csv`, porque ahí no van los no
+  cobrados (D1). Si la tienda estrenara un estado de pago, faltarían ventas sin
+  aviso.
 - **Un fichero ilegible altera más que sus filas.** Sin un `orders.csv`, las
   devoluciones de sus pedidos salen como `order_not_found`; sin un `payments.csv`,
   sus pedidos dejan de contar sin aparecer en `rejected.csv`. Si
