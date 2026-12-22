@@ -1,0 +1,3 @@
+# Las entregas futuras no se leen antes de recibirlas (CLAUDE.md, .claude/settings.json).
+# ripgrep, y con él Grep y Glob de Claude Code, se salta esta carpeta en las búsquedas.
+deliveries/

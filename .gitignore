@@ -11,3 +11,6 @@ output/
 # secretos y configuración personal
 .env
 .claude/settings.local.json
+
+# estado local de los hooks del agente (foto de tests y acceptance, registro)
+.claude/state/
