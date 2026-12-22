@@ -1,0 +1,254 @@
+# Memoria del proyecto
+
+Las secciones siguen el apartado 6 de `assignment.md`. Se completan fase a fase.
+
+## 1. Decisiones con el agente
+
+_Se completa al final. Las decisiones de KIV-101 están en las
+[Aclaraciones](specs/KIV-101/spec.md#aclaraciones) de la especificación._
+
+### Fase 3
+
+| Decisión | Quién propuso qué | Motivo |
+| --- | --- | --- |
+| El Stop solo bloquea retrocesos, no cualquier test en rojo | El agente ofreció tres opciones (solo retrocesos, tests siempre en verde, sin Stop) y recomendó la primera. El responsable la eligió y añadió la variante: la puerta de commit guarda una foto de qué tests y escenarios pasaban, el Stop compara con esa foto, y todo tiene que funcionar aunque no existan ni la foto ni `acceptance` | "Tests siempre en verde" choca con el paso del TDD en que el test nuevo tiene que fallar. Con la foto, "lo que estaba en verde" tiene una referencia concreta: el último commit aceptado |
+| Commit, tag y push preguntan siempre | El agente lo propuso como recomendado y el responsable lo eligió, frente a "commit libre y tag preguntando" | El responsable ve el mensaje y lo que entra antes de que se cree, además de lo que comprueba la puerta de commit |
+| La foto se guarda en PostToolUse, no al pasar la puerta | Agente, al diseñar `gate.py` | Si el responsable rechaza el commit en la pregunta, la foto no debe moverse |
+| Las órdenes `git commit` solo pasan por la regla de Git de `guard.py` | Agente | Un mensaje que menciona "deliveries" no debe bloquear el commit |
+
+## 2. Configuración del agente
+
+Preparada en la fase 3 a partir de lo que falló en las fases 1 y 2. En la fase 1 el
+agente leyó `deliveries/` antes de que el responsable recibiera la entrega, y editó
+documentos con Python dentro de Bash, de modo que el diff no se vio antes de aplicarse.
+En los dos casos había una instrucción y no bastó. Por eso cada riesgo tiene al menos
+una protección que no depende de que el agente se acuerde.
+
+### Qué hay
+
+| Pieza | Fichero | Tipo |
+| --- | --- | --- |
+| Permisos | `.claude/settings.json` (`permissions`) | Permiso |
+| `guard.py` | `.claude/hooks/guard.py`, en PreToolUse | Hook |
+| `gate.py` | `.claude/hooks/gate.py`, en PreToolUse, PostToolUse y Stop | Hook |
+| `cerrar-tarea` | `.claude/skills/cerrar-tarea/SKILL.md` | Skill |
+| `.ignore` | Raíz: saca `deliveries/` de Grep y Glob | Aislamiento |
+| Instrucciones | `CLAUDE.md`, sección "Configuración del agente" | Instrucción |
+
+**Permisos.**
+- **Sin preguntar:** las tareas del proyecto, la orden de Plataforma, los scripts de
+  `docs/` y el Git de lectura y `git add`.
+- **Preguntando:** `git commit`, `git tag`, `git push` y los cambios de dependencias.
+  Edit y Write se quedan en el modo por defecto, que pregunta enseñando el diff.
+- **Prohibido:** leer o tocar `deliveries/`, editar `data/inbox/` y `data/reference/`,
+  leer `.env` y `settings.local.json`, `tasks.py deliver`, `--amend`, `rebase`,
+  `push --force`, `reset --hard` y `add -f`.
+
+### Tabla de protecciones
+
+| Riesgo | Mecanismo | Tipo | Por qué ese tipo y no otro |
+| --- | --- | --- | --- |
+| Leer `deliveries/` antes de recibir la entrega (pasó en la fase 1) | `deny Read(/deliveries/**)`, regla 1 de `guard.py` y `.ignore` | Permiso, hook y aislamiento | La instrucción ya existía y falló. El permiso cubre la herramienta Read, pero no `cat` ni `Get-Content` en Bash o PowerShell. El hook lee el comando entero. `.ignore` evita que una búsqueda sin ruta entre en la carpeta, algo que ni el permiso ni el hook ven |
+| Editar con Python en Bash sin que se vea el diff (pasó en la fase 1) | Regla 4 de `guard.py`, Edit/Write fuera de `allow` y regla en `CLAUDE.md` | Hook, permiso e instrucción | Un permiso `Bash(...)` compara el principio del comando: no distingue un `python -c` que lee de uno que escribe. El hook mira el contenido y deja pasar el Python de solo lectura. El permiso hace que Edit/Write pregunten con el diff, y la instrucción dice qué usar en su lugar |
+| Modificar `data/inbox/`, `data/reference/` o `deliveries/` | `deny Edit/Write`, regla 2 de `guard.py`, y en la fase 4 `acceptance` y `mutants.py` sobre copias temporales | Permiso, hook y aislamiento | El permiso cubre las herramientas de edición y el hook cubre el shell (`rm`, `mv`, `>`, `sed -i`, `git checkout --`, `--out data/inbox`). Para el propio pipeline no basta con prohibir: se ejecuta sobre una copia, y así un error del código tampoco toca las fuentes |
+| Que el agente lance una entrega | `deny Bash(… tasks.py deliver *)` y regla 3 de `guard.py` | Permiso y hook | Es una acción prohibida siempre, sin excepción para el agente: no se pregunta. El permiso cubre la forma habitual, y el hook las variantes que el prefijo no ve (`cd docs && uv run python ../tasks.py deliver 2`, PowerShell) |
+| Subir secretos | `.gitignore`, `deny git add -f`, `deny Read .env` y regla 5 de `guard.py` | Permiso y hook | `.gitignore` solo se salta con `-f`, que está prohibido. Antes de cada commit, el hook mira el índice por si un secreto ha entrado de otra forma |
+| Reescribir la historia | `deny` de `--amend`, `rebase`, `push --force` y `reset --hard`, repetido en la regla 5 de `guard.py` | Permiso y hook | Es irreversible y está prohibido en `CLAUDE.md`. Se niega, no se pregunta: una confirmación con prisa no debería poder hacerlo |
+| Dar una tarea por terminada sin pasar test ni `acceptance` | Puerta de commit de `gate.py`, puerta de tag y skill `cerrar-tarea` | Hook y skill | Una tarea se cierra con su commit, así que el hook comprueba en ese momento, siempre y sin depender del agente. Lo que pide criterio (si los escenarios nuevos son los que anunciaba la tarea, el registro en la memoria) no lo puede decidir un hook: lo hace el skill |
+| `acceptance` en rojo hasta T9, sin bloquear las tareas intermedias | La foto que guarda cada commit aceptado, el Stop que solo mira retrocesos y el tag `phase-4`, que exige código 0 | Hook | "Lo que estaba en verde no vuelve a rojo" es una regla mecánica, y deja cerrar T2 con 20 escenarios en rojo si ninguno ha retrocedido. Lo estricto se deja para el final de la fase, en el tag. Un test nuevo en rojo (paso 1 del TDD) no bloquea el Stop |
+| Lo que el responsable lanza con `!` o desde su terminal | Nada, a propósito | — | Las entregas, los tags o un arreglo manual son decisiones del responsable. Ver [Qué no cubren](#qué-no-cubren) |
+
+### Mecanismo 1: hooks (`guard.py` y `gate.py`)
+
+**Qué problema resuelven.** Los dos fallos de la fase 1 pasaron con la regla escrita
+en `CLAUDE.md`. Las instrucciones guían, pero el agente puede no seguirlas, y los
+permisos no ven dentro de un comando de shell. `guard.py` revisa cada llamada a una
+herramienta antes de ejecutarla. `gate.py` convierte `acceptance` en la señal de parada
+que pide la fase 4.
+
+**Por qué un hook.** Se ejecuta siempre, lo recuerde o no el agente, y su resultado es
+determinista: el mismo comando da siempre la misma respuesta. Un permiso solo compara
+prefijos. Un hook puede analizar el comando, mirar el índice de Git o comparar con la
+foto anterior.
+
+**Qué aporta frente a pedírselo al agente.** Pedir "no leas `deliveries/`" ya se hizo y
+no funcionó. Pedir "comprueba los tests antes de cada commit" depende de que se acuerde
+en las 13 tareas. Con el hook la comprobación ocurre sin pedirla, y cuando bloquea le
+explica el motivo, así que el agente puede corregir en lugar de insistir.
+
+**Cómo funciona la señal de parada.**
+- **Puerta de commit.** Si hay cambios en `kivora/`, `sql/`, `tests/`, `tasks.py` o
+  `acceptance/`, exige todos los tests en verde y ningún escenario de la foto en rojo.
+- **Foto.** Tras un commit aceptado, se guarda qué tests y qué escenarios pasaban
+  (`.claude/state/snapshot.json`). Si el responsable rechaza el commit en la pregunta,
+  la foto no cambia.
+- **Stop.** Al final de cada turno con cambios en el código, compara con la foto y solo
+  bloquea si algo que estaba en verde falla. Tras tres bloqueos seguidos deja parar y
+  avisa al responsable, para no entrar en bucle.
+- **Puerta de tag.** `phase-N` exige tests en verde. Desde `phase-4` exige además
+  `acceptance` con código 0.
+- **Sin `acceptance` (código 2) o sin foto:** compara lo que haya y no bloquea por lo
+  que falta. Así funciona desde antes de T1.
+- **Requisito para T1:** `acceptance` imprime una línea `PASS <id>` o `FAIL <id>` por
+  comprobación. Si no sigue ese formato, la puerta lo trata como fallo.
+
+### Mecanismo 2: skill `cerrar-tarea`
+
+**Qué problema resuelve.** Cerrar cada una de las 13 tareas del plan exige lo mismo:
+- comprobar que los escenarios que pasan a verde son los que anunciaba la tarea;
+- comprobar que solo hay cambios de esa tarea;
+- ejecutar su verificación;
+- apuntar la vuelta en esta memoria (regla 6 del plan);
+- hacer el commit con el formato acordado.
+
+Son los pasos que se olvidan.
+
+**Por qué un skill y no un hook.** Esos pasos piden criterio: leer la tarea en el plan,
+relacionarla con la salida de `acceptance` y redactar la entrada de la memoria. Un hook
+solo puede aplicar reglas fijas. El skill complementa la puerta de commit: el hook
+asegura que nada retrocede, y el skill que se ha hecho lo que la tarea prometía.
+
+**Qué aporta frente a pedírselo al agente.** Sin el skill, habría que repetir la misma
+lista en cada tarea, y una vuelta sin registrar ya no se puede reconstruir. El skill la
+fija igual para todo el equipo, la puede invocar el responsable (`/cerrar-tarea T5`) o
+el propio agente, y solo ocupa contexto cuando se usa.
+
+### Qué no cubren
+
+- **Lo que el responsable hace por su cuenta.** Los comandos con `!` en Claude Code, la
+  terminal, el IDE o un cliente de Git no pasan por los hooks ni por los permisos. Se
+  comprobó (ver la tabla siguiente). Es intencionado: las entregas las recibe el
+  responsable. También significa que si es él quien modifica `data/inbox/` o hace un
+  commit con los tests en rojo, nada lo para.
+- **Los hooks buscan patrones; no son un sandbox.** Protegen de errores, no de alguien
+  que quiera saltárselos. Un comando ofuscado, o un script escrito en un fichero que
+  luego modifica otra ruta, puede pasar. Para el pipeline, la protección real es el
+  aislamiento: `acceptance` y `mutants.py` trabajan sobre copias temporales.
+- **Las órdenes `git commit` solo pasan por la regla 5**, para no bloquear mensajes que
+  mencionan "deliveries". Un `git commit … && <otra orden>` no revisa esa otra orden.
+- **Falsos positivos aceptados:** buscar la palabra suelta `deliveries` con grep también
+  se bloquea.
+- **`--dangerously-skip-permissions` o el modo `bypassPermissions`** desactivan los
+  permisos. Los hooks siguen activos, pero no conviene contar con ello.
+- **La foto no se versiona** (`.claude/state/`). En un clon nuevo no existe hasta el
+  primer commit con cambios de código, y mientras tanto solo se exigen tests en verde.
+
+### Cómo se ha probado
+
+**Automático.** `tests/test_agent_hooks.py` forma parte de `uv run python tasks.py test`.
+Tiene 112 casos; la suite tiene 116 porque incluye los 4 de `tests/test_pipeline.py`:
+- Lo que se bloquea, regla a regla.
+- El trabajo normal de la fase 4 que no se puede bloquear: la orden de Plataforma con
+  `--out output`, `git add` de ficheros del proyecto, los scripts de `docs/`, leer
+  `data/inbox/` y Python de solo lectura.
+- Rutas de Windows.
+- La puerta de commit, la foto, el Stop y la puerta de tag, con `acceptance` falsa que
+  sale con 2, 1 y 0, con retroceso y sin él.
+
+No depende de Claude Code, Git Bash, `uv` ni Windows: usa `sys.executable`, `tmp_path` y
+un repositorio Git temporal, con sustitutos de pytest y `acceptance`. Tarda unos 8 s en
+Windows, sobre todo por las llamadas a `git`.
+
+**En vivo** (Claude Code en Windows 11, 2026-12-22):
+
+| Prueba | Resultado |
+| --- | --- |
+| El responsable ejecuta `! echo "tasks.py deliver 99"`, que la regla 3 bloquearía | Sale el eco y `guard.log` no registra nada: los `!` no pasan por los hooks |
+| Read de `deliveries/delivery-1/KIV-101.md` (entrega ya recibida, por si fallaba) | Denegado por el permiso |
+| `cat deliveries/delivery-1/KIV-101.md` | Bloqueado, regla 1 |
+| `echo … >> data/inbox/2026-09-01/orders.csv` | Bloqueado, regla 2 |
+| Editar `README.md` con `uv run python - <<EOF … write_text` | Bloqueado, regla 4 |
+| `cd docs && uv run python ../tasks.py deliver 2` | Bloqueado, regla 3 |
+| `uv run python tasks.py deliver 9`, con solo permisos (antes de los hooks) | Denegado por el permiso |
+| Edit sobre `data/inbox/2026-09-01/orders.csv` | Denegado por el permiso |
+| Commit real del bloque de hooks (`31fd300`) | La puerta ejecutó los tests (116 en verde) y la foto se guardó con `acceptance: absent` |
+| Stop con cambios sin commitear | `Sin retrocesos: tests 116/116 en verde; acceptance todavía no existe` |
+| `git rebase` sin argumentos | Bloqueado, regla 5 (el hook actúa antes que el permiso) |
+| `/cerrar-tarea T1` en seco | No deja cerrar T1: hay cambios ajenos a la tarea y `acceptance` sale con 2 |
+
+Después de las pruebas, `git status` no mostraba cambios en `data/` ni en `README.md`.
+
+## 3. Ciclo de iteración
+
+_Fase 4: una entrada por tarea, con el skill `cerrar-tarea`._
+
+### Fase 3: configuración del agente
+
+**Revisión del plan por el responsable.** Antes de escribir nada, el agente propuso
+permisos, dos mecanismos y la tabla de protecciones. El responsable rechazó dos veces
+la salida del modo plan, y se incorporaron estos cambios:
+- **Comprobar que los `!` del responsable no pasan por los hooks.** La documentación no
+  lo dice explícitamente. Se comprobó con `! echo "tasks.py deliver 99"`, que la regla 3
+  bloquearía: salió el eco y `guard.log` no registró nada.
+- **Tests portables y rápidos.** `test_agent_hooks.py` corre en la máquina del corrector
+  (probablemente Linux y sin Claude Code), así que no puede depender de Windows, Git
+  Bash ni el equipo del responsable.
+- **Casos que no deben bloquearse:** la orden de Plataforma con `--out output`,
+  `git add` de ficheros del proyecto, los scripts de `docs/` y leer `data/inbox/`.
+- **Decir en la memoria qué no cubren los hooks:** lo que el responsable hace desde su
+  terminal.
+- **Prueba en vivo con `deliveries/delivery-1/KIV-101.md`**, ya recibido, en lugar de
+  `delivery-2`. Si el bloqueo fallaba, no se adelantaba nada de la entrega 2.
+
+**Vuelta 1. Los tests encuentran un fallo en el hook.**
+- **Feedback:** la primera ejecución de `test_agent_hooks.py` dio 9 fallos de 111 (102
+  en verde). Todos eran de la puerta de commit y del Stop, que no veían los cambios en
+  `kivora/`.
+- **Causa:** `_git()` de `gate.py` hacía `strip()` sobre la salida. Eso quitaba el
+  espacio inicial de `git status --porcelain` (` M kivora/code.py`), y al cortar las tres
+  primeras columnas la ruta quedaba como `ivora/code.py`.
+- **Cambio:** se corrigió el hook (`rstrip()`), no los tests. Los tests describían bien
+  el comportamiento esperado. Resultado: 111 en verde.
+
+**Vuelta 2. Velocidad.**
+- **Feedback:** 111 en verde, pero en 14,4 s en Windows, frente a los unos 3 s del plan.
+  `--durations` mostró que el tiempo se iba en arrancar procesos: unos 90 ms por cada
+  Python y unos 50 ms por cada `git`.
+- **Cambios:**
+  - Las pruebas de la puerta de commit, del Stop y del tag sustituyen `run_tests` y
+    `run_acceptance` dentro del propio proceso.
+  - El repositorio temporal se crea una vez por sesión y se copia en cada test.
+  - Las pruebas del Stop llaman a la función en lugar de lanzar el script.
+  - Para no perder lo que esos cambios dejaban sin probar (lanzar `gate.py` como lo hace
+    Claude Code, el JUnit real y el bloqueo del Stop por un test que retrocede), se
+    añadió una prueba de extremo a extremo.
+  - En la prueba de los tres bloqueos del Stop, el retroceso pasó a ser de un escenario
+    de `acceptance`.
+- **Resultado:** 112 casos (no se quitó ninguno y se añadió uno) en 7,6 s. No se llegó
+  a 3 s: lo que queda son llamadas a `git`, más lentas en Windows que en Linux.
+
+**Vuelta 3. Pruebas en vivo.**
+- **Feedback:** después de cargar los hooks con `/hooks`, las cuatro pruebas de la tabla
+  de "Cómo se ha probado" quedaron bloqueadas, cada una con su regla.
+- **Puerta de commit real:** el commit `31fd300` pasó por ella con 116 tests en verde y
+  guardó la foto con `acceptance: absent`.
+- **Skill:** no apareció hasta que Claude Code lo detectó en la propia sesión. Después,
+  `/cerrar-tarea T1` en seco se negó a cerrar T1, como debía.
+
+**Por qué se dio por terminada.** Los criterios del plan:
+- `run`, `test` y `check` terminan con 0.
+- Cada protección de la tabla tiene una prueba automática o en vivo con resultado
+  registrado.
+- La señal de parada funciona en los tres casos de `acceptance` (2, 1 y 0), con foto y
+  sin ella.
+
+En la revisión final del responsable se añadieron a `deny` las formas sin argumentos de
+`git commit --amend`, `git rebase`, `git push --force`/`-f` y `git reset --hard`. Antes
+solo estaban con ` *`, aunque `guard.py` ya las bloqueaba: `git rebase` sin argumentos
+lo para la regla 5.
+
+## 4. Trazabilidad
+
+_Fase 4._
+
+## 5. Cambio de esquema
+
+_Fase 5._
+
+## 6. Revisión
+
+_Fase 6._
+
+## 7. Qué harías distinto
+
+_Fase 6._

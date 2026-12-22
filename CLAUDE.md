@@ -59,6 +59,22 @@ uv run python docs/analysis/mutants.py              # qué roturas detectan los 
 - Al cerrar cada fase, un tag `phase-N` en su último commit.
 - Si un test contradice el contrato, no lo adaptes en silencio: decide y
   justifícalo.
+- Los ficheros se editan solo con Edit/Write, para que el responsable vea el diff.
+  Nada de Python en línea, `sed -i` ni redirecciones que escriban en el repositorio.
+- Cada tarea del plan se cierra con el skill `cerrar-tarea` y un commit propio.
+
+## Configuración del agente
+
+`.claude/settings.json` fija los permisos y los hooks; el porqué está en
+[`docs/report.md`](docs/report.md#2-configuración-del-agente).
+
+- `guard.py` bloquea leer `deliveries/`, modificar las fuentes, lanzar entregas,
+  editar desde el shell y reescribir la historia. Si te bloquea, no lo rodees:
+  usa la alternativa que indica el motivo o pregunta.
+- `gate.py` exige tests en verde y que ningún escenario de `acceptance` retroceda al
+  hacer commit y al parar; el tag `phase-4` exige `acceptance` en verde. Guarda su
+  estado en `.claude/state/` (no versionado).
+- Las entregas las recibe el responsable con `! uv run python tasks.py deliver N`.
 
 ## Cuándo está terminado
 
