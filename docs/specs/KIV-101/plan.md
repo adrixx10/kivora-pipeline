@@ -260,6 +260,11 @@ dejará de funcionar al cambiar el SQL.
   | Clientes cortados a cuatro letras | `sql/top_customers.sql`: `substr(customer_id, 1, 4) AS customer_id` | `test_figures_do_not_depend_on_the_identifiers` |
   | Pedidos tratados como números | `sql/staging.sql`, en los pagos: `CAST(p.order_id AS INTEGER) = o.order_id` | `test_figures_do_not_depend_on_the_identifiers` |
   | Una fecha escrita en el SQL | `sql/top_customers.sql`: `FROM sales WHERE sale_day >= '2026-09-01'` | `test_code_has_no_values_from_the_data` |
+- Incluye las cinco roturas que pasaban los tests de la fase 1 (sin filtro de cancelados,
+  fecha fija, país fijo, `orders_count` siempre 1 y `top_customers` vacía), marcadas para
+  comparar antes y después.
+- Incluye unos controles de calidad que siempre dan `passed: true`: tiene que fallar
+  `test_a_failed_check_does_not_stop_the_pipeline`.
 - Si no encuentra el texto que debe cambiar, da error: una rotura que no se aplica no
   cuenta como detectada.
 - Sale con 0 solo si los tests pasan sin roturas y se detectan todas.

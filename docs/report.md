@@ -470,6 +470,25 @@ lo para la regla 5.
 - **Terminada porque:** se cumplen los cinco puntos de la Verificación y `acceptance` termina
   con código 0.
 
+### T11. Comprobar que los tests detectan roturas
+
+- **Feedback:**
+  - Revisión de la lista: se enseñó antes de escribir el script. El responsable aprobó las 21
+    roturas y añadió dos cosas: las de la fase 1 que pasaban los tests antiguos, para comparar,
+    y unos controles de calidad que siempre pasan. Una de la fase 1 ya estaba: quedan 26.
+  - `mutants.py`: 26 de 26 detectadas a la primera. No ha hecho falta ningún test nuevo.
+  - **Antes y después:** en la fase 1, 5 de 10 roturas pasaban todos los tests. Esas cinco se
+    detectan ahora.
+  - Se comprobó que el script sabe fallar: termina con 1 ante una rotura inofensiva, un texto
+    que no existe, un test que no existe y un error que impide ejecutar el test.
+- **Cambios:**
+  - `docs/specs/KIV-101/mutants.py`. Con test asignado, ejecuta solo ese y exige que falle él.
+    Usa varias copias a la vez y tarda alrededor de un minuto.
+  - El pipeline y los tests no se han tocado.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.
+- **Terminada porque:** `mutants.py` termina con 0: la suite pasa sin roturas (529 tests) y se
+  detectan todas.
+
 ## 4. Trazabilidad
 
 _Fase 4._
