@@ -7,8 +7,9 @@ _Actualizado: 2026-12-23._
 Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 a
 T5, de 13. La siguiente es **T6**: `top_customers` y limpieza.
 
-`uv run python tasks.py acceptance`: 4 de 46 en verde (E16, E17, E40 e `inbox-exit-code`). Seguirá
-en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
+`uv run python tasks.py acceptance`: 4 de 46 en verde (E16, E17, E40 e
+`inbox-exit-code`). Seguirá en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
+En cada tarea, el agente enseña los tests y espera la aprobación antes de escribir código.
 
 ## Cerrado
 
@@ -40,8 +41,8 @@ en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
     `test_gross_matches_source_total` (D8).
 
 `top_customers` todavía no usa `sales`: ahí siguen los defectos de `analysis.md`, y sus
-cifras no cuadran con `daily_sales` hasta T6. Con los días 1 a 7, varios que eran latentes ya afectan a las cifras. Se
-corrigen en la fase 4.
+cifras no cuadran con `daily_sales` hasta T6. Esta versión intermedia no debe ponerse en
+marcha.
 
 ## Decisiones tomadas
 
@@ -60,7 +61,9 @@ corrigen en la fase 4.
 
 ## Decisiones pendientes
 
-Ninguna.
+- **T6, resumen del programa:** al eliminar las tablas `stg_*`, la línea "Pedidos en
+  staging: N" deja de tener sentido. El agente propone "Ventas: 156" (el número de filas de
+  `sales`). Falta que el responsable lo confirme.
 
 ## Próximos pasos
 
