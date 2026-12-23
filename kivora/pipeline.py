@@ -38,12 +38,12 @@ def run(inbox, reference, out):
             conn.executescript((SQL_DIR / script).read_text(encoding="utf-8"))
         for table in EXPORTS:
             export_table(conn, table, out / f"{table}.csv")
-        orders = conn.execute("SELECT COUNT(*) FROM stg_orders").fetchone()[0]
+        sales = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
         unreadable = conn.execute("SELECT name FROM unreadable_files ORDER BY name").fetchall()
     finally:
         conn.close()
     for (name,) in unreadable:
         print(f"AVISO: {name} falta o no se puede leer; no se usa ninguna de sus filas")
     print(f"Días procesados: {len(days)} ({days[0]} .. {days[-1]})" if days else "Sin días.")
-    print(f"Pedidos en staging: {orders}")
+    print(f"Ventas: {sales}")
     print(f"Salida en {out}/: " + ", ".join(f"{t}.csv" for t in EXPORTS))

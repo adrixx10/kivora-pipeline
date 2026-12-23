@@ -614,7 +614,7 @@ con `"passed": false` y su número de registros, y el código de salida es 0.
 ## Aclaraciones
 
 Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11 a
-P14, al escribir los tests de T2 a T4.
+P14, al escribir los tests de T2 a T4; P15, al escribir los de T6.
 
 | Código | Pregunta | Opciones | Decisión | Motivo | Escenarios |
 | --- | --- | --- | --- | --- | --- |
@@ -656,6 +656,7 @@ P14, al escribir los tests de T2 a T4.
 | P12 | ¿Y un importe legible pero desmesurado (`1e20`)? | Rechazar desde un límite / aceptarlo | Rechazar con `invalid_amount` desde 1.000.000.000.000 en la moneda original | En céntimos puede no caber en un entero de SQLite, y el pipeline se detendría (R20). El límite es arbitrario: muy por encima de un pedido real y con margen para sumar | Ninguno: `tests/test_values.py` |
 | P13 | ¿Y si un pedido cancelado o no cobrado tiene además un valor imposible? | No informar (R13) / rechazarlo (R1) | No informar, salvo un `updated_at` ilegible | No es una venta perdida, y a Finanzas no le aporta nada. Sin `updated_at` no se sabe si la última versión está cancelada (P3) | Ninguno: `tests/test_sales.py` |
 | P14 | Si un `updated_at` es ilegible, ¿qué versión se muestra en `rejected.csv`? | La última recibida / la ilegible | La última recibida | Es lo último que envió la tienda, y es determinista como en P4 | Ninguno: `tests/test_sales.py` |
+| P15 | ¿Puede aparecer `UNKNOWN` en `top_customers`? | Sí, como un cliente más / excluirlo | Sí, y puede ocupar una de las 10 plazas | R19 no lo excluye y sus ventas son reales (P5). Agrupa todas las ventas sin `customer_id`: no es un cliente concreto | Ninguno: `tests/test_top_customers.py` |
 
 ### Consecuencias
 

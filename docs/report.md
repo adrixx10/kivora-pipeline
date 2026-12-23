@@ -364,6 +364,25 @@ lo para la regla 5.
 - **Terminada porque:** pasan los tests y los dos escenarios de la Verificación, y
   `contract_reference.py` da 16 de 16 filas coincidentes. Antes eran 4.
 
+### T6. `top_customers` y limpieza
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código. Fallaban 16 de los 18. Los otros
+    dos (los decimales de `0.05` y `1234567.89`) solo protegen de retrocesos.
+  - Cuatro de los 16 (orden, empates, límite y cambio de país) fallaban solo por el formato,
+    `10.0` en vez de `10.00`: esa lógica ya funcionaba.
+  - Al escribirlos surgió una duda que R19 no resolvía: si `UNKNOWN` puede ocupar una de las
+    10 plazas. El responsable decidió que sí (P15) y aprobó los tests.
+- **Cambios:**
+  - `sql/top_customers.sql` agrupa `sales`, y suma y ordena en céntimos enteros. Con el
+    código, todo pasó a la primera.
+  - Eliminadas `stg_orders`, `stg_customers` y `stg_payments`: ya no las usaba nadie.
+  - El resumen del programa dice "Ventas: N", con las filas de `sales`, en lugar de "Pedidos
+    en staging: N". Lo confirmó el responsable.
+- **Escenarios:** de 4 a 5 en verde, de 46 (nuevo: E20).
+- **Terminada porque:** pasan los tests y E20, y no queda ninguna referencia a `stg_` en
+  `kivora/` ni en `sql/`.
+
 ## 4. Trazabilidad
 
 _Fase 4._
