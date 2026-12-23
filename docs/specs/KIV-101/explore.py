@@ -103,7 +103,9 @@ def read_rates():
 def parse_time(text):
     try:
         moment = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
-    except ValueError:
+        if moment.tzinfo:
+            moment.astimezone(MADRID)  # si no tiene día de Madrid, no sirve (R4, R15)
+    except (ValueError, OverflowError):
         return None
     return moment if moment.tzinfo else None
 
