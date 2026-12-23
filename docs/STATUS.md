@@ -5,9 +5,9 @@ _Actualizado: 2026-12-23._
 ## Fase actual
 
 Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 a
-T4, de 13. La siguiente es **T5**: `daily_sales` según su contrato.
+T5, de 13. La siguiente es **T6**: `top_customers` y limpieza.
 
-`uv run python tasks.py acceptance`: 2 de 46 en verde (E40 e `inbox-exit-code`). Seguirá
+`uv run python tasks.py acceptance`: 4 de 46 en verde (E16, E17, E40 e `inbox-exit-code`). Seguirá
 en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
 
 ## Cerrado
@@ -35,10 +35,12 @@ en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
   - T4: `sales`, `order_status` y `rejected` en `sql/staging.sql`. Decisiones nuevas: P13 y
     P14.
   - Ajustes de `gate.py`: un test que deja de ejecutarse cuenta como retroceso, salvo que el
-    commit lo declare con `Test-retirado: <nombre>`. **T5 lo necesita.**
+    commit lo declare con `Test-retirado: <nombre>`.
+  - T5: `daily_sales` cumple su contrato. Sus cifras cambian. Se sustituyó
+    `test_gross_matches_source_total` (D8).
 
-`daily_sales` y `top_customers` todavía no usan `sales`: los defectos de `analysis.md` no
-están corregidos en las salidas. Con los días 1 a 7, varios que eran latentes ya afectan a las cifras. Se
+`top_customers` todavía no usa `sales`: ahí siguen los defectos de `analysis.md`, y sus
+cifras no cuadran con `daily_sales` hasta T6. Con los días 1 a 7, varios que eran latentes ya afectan a las cifras. Se
 corrigen en la fase 4.
 
 ## Decisiones tomadas
@@ -62,7 +64,7 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **Fase 4:** seguir el plan, desde T5.
+1. **Fase 4:** seguir el plan, desde T6.
    - Cada tarea se cierra con `/cerrar-tarea Tn`.
 2. **Antes de poner KIV-101 en marcha:** avisar a Dirección Comercial de que cambian las
    cifras de `daily_sales` y `top_customers`.

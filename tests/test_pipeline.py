@@ -2,6 +2,7 @@
 
 import csv
 import re
+from decimal import Decimal
 from pathlib import Path
 
 from kivora.pipeline import run
@@ -63,13 +64,29 @@ def test_exact_duplicate_orders_counted_once(tmp_path):
     assert rows[0]["orders_count"] == "1"
 
 
-def test_gross_matches_source_total(tmp_path):
-    """The total in daily_sales is the total of the paid orders in the source."""
-    inbox = initial_inbox(tmp_path)
-    run(inbox, REFERENCE, tmp_path / "out")
-    paid = {p["order_id"] for day in INITIAL_DAYS
-            for p in read_csv(inbox / day / "payments.csv") if p["status"] == "captured"}
-    orders = {tuple(o.values()) for day in INITIAL_DAYS for o in read_csv(inbox / day / "orders.csv")}
-    expected = sum(float(o[6]) for o in orders if o[0] in paid and o[4] != "cancelled")
-    total = sum(float(r["gross_amount"]) for r in read_csv(tmp_path / "out" / "daily_sales.csv"))
-    assert round(total, 2) == round(expected, 2)
+def test_daily_sales_matches_the_contract_for_the_initial_days(tmp_path):
+    """Rows and total in EUR, from docs/analysis/contract_reference.py.
+
+    That script applies the contract to the source files without using the pipeline.
+    """
+    run(initial_inbox(tmp_path), REFERENCE, tmp_path / "out")
+    rows = [",".join(row.values()) for row in read_csv(tmp_path / "out" / "daily_sales.csv")]
+    assert rows == [
+        "2026-09-01,ES,14,1567.14",
+        "2026-09-01,FR,1,17.92",
+        "2026-09-01,GB,3,380.54",
+        "2026-09-01,PT,1,201.00",
+        "2026-09-01,UNKNOWN,3,314.95",
+        "2026-09-02,DE,1,106.02",
+        "2026-09-02,ES,11,1378.83",
+        "2026-09-02,GB,3,410.87",
+        "2026-09-02,UNKNOWN,1,173.58",
+        "2026-09-02,US,6,691.50",
+        "2026-09-03,ES,18,2210.38",
+        "2026-09-03,FR,1,16.84",
+        "2026-09-03,GB,1,67.08",
+        "2026-09-03,UNKNOWN,1,81.25",
+        "2026-09-03,US,1,180.38",
+        "2026-09-04,GB,1,106.87",
+    ]
+    assert sum(Decimal(row.split(",")[3]) for row in rows) == Decimal("7905.15")

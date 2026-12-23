@@ -343,6 +343,27 @@ lo para la regla 5.
   a 7, `sales` tiene 156 filas sin pedidos repetidos y suma 18490.74. Los 342 tests
   anteriores siguen pasando.
 
+### T5. `daily_sales` según su contrato
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código. Fallaban 10 de los 12 nuevos: sin
+    convertir moneda, sin `UNKNOWN`, con el día en UTC, con ventas multiplicadas por los
+    pagos y los cambios de cliente, y sin dos decimales. Los otros dos solo protegen de
+    retrocesos. El responsable los aprobó.
+  - El Stop bloqueó tres veces mientras se esperaba esa revisión, porque el test sustituido
+    ya no se ejecutaba. Era lo previsto: no se restauró, y se explicó el motivo.
+- **Cambios:**
+  - `sql/daily_sales.sql` agrupa `sales` y escribe el importe desde céntimos enteros. Con el
+    código, todo pasó a la primera.
+  - **Test sustituido:** `test_gross_matches_source_total` sumaba importes sin convertir y
+    exigía 7840.72, en contra del contrato (D8). El nuevo,
+    `test_daily_sales_matches_the_contract_for_the_initial_days`, exige las 16 filas y el
+    total de 7905.15. Sus cifras salen de `docs/analysis/contract_reference.py`, que no usa
+    el pipeline, y falla con el código anterior.
+- **Escenarios:** de 2 a 4 en verde, de 46 (nuevos: E16 y E17).
+- **Terminada porque:** pasan los tests y los dos escenarios de la Verificación, y
+  `contract_reference.py` da 16 de 16 filas coincidentes. Antes eran 4.
+
 ## 4. Trazabilidad
 
 _Fase 4._
