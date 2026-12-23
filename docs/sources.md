@@ -49,6 +49,35 @@ Trae las altas y las modificaciones del día.
 
 Un pedido puede tener más de un pago.
 
+## `refunds.json`
+
+Devoluciones a clientes, desde el 4 de septiembre de 2026. Es una lista JSON con un objeto
+por devolución:
+
+| Campo | Tipo | Descripción |
+| --- | --- | --- |
+| `refund_id` | texto | Identificador de la devolución |
+| `order_id` | texto | Pedido al que corresponde |
+| `refunded_at` | texto | Momento de la devolución (UTC) |
+| `amount` | número | Importe devuelto, en la moneda del pedido |
+| `currency` | texto | Moneda (ISO 4217) |
+
+Un pedido puede tener varias devoluciones, y una devolución puede llegar repetida: cuenta la
+última copia recibida. **Los días sin devoluciones no traen el fichero**; también es normal
+una lista vacía.
+
+## Ficheros que faltan o no se pueden leer
+
+`refunds.json` es el único que puede faltar. Si falta otro, o si alguno está cortado, no es
+UTF-8, no tiene las columnas esperadas o no es una lista de objetos:
+
+- no se usa **ninguna** de sus filas, y el resto de ficheros se procesa igual;
+- el programa muestra un aviso con su nombre y termina con código 0;
+- falla el control `all_input_files_readable` de `output/quality_report.json`.
+
+Las cifras de esa ejecución están incompletas. Un CSV cortado justo al final de una fila no
+se puede distinguir de uno completo.
+
 ## `data/reference/fx_rates.csv`
 
 Tabla fija de tipos de cambio a euros.

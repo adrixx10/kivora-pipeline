@@ -2,6 +2,9 @@
 
     uv run python docs/analysis/mutants.py
 
+Solo funciona con el código del tag `phase-1`. Para el código actual, usa
+docs/specs/KIV-101/mutants.py.
+
 Copia el proyecto a una carpeta temporal, aplica una rotura del SQL cada vez y
 ejecuta allí los tests con pytest. El repositorio no se modifica. Una rotura
 con "4 passed" es un fallo que los tests no detectan.

@@ -7,26 +7,37 @@
 
 **Kivora** es una tienda online de moda y complementos con clientes en
 España y en el resto de Europa, Reino Unido y Estados Unidos. Cada día, la
-tienda deja en `data/inbox/` una carpeta con los pedidos, clientes y pagos
-del día.
+tienda deja en `data/inbox/` una carpeta con los pedidos, clientes, pagos y
+devoluciones del día.
 
-El **equipo de datos** transforma esas carpetas en tablas de negocio. Hoy
-genera dos:
+El **equipo de datos** transforma esas carpetas en tablas de negocio, que el
+pipeline escribe en `output/`:
 
 - `daily_sales`: ventas por día y país, para el cuadro de mando de
   Dirección Comercial. Su contrato está en
   [`docs/data-contracts/daily_sales.md`](docs/data-contracts/daily_sales.md).
 - `top_customers`: los diez clientes que más han comprado.
+- `daily_customer_metrics`: compras, devoluciones e importe neto por cliente y
+  día, para Finanzas
+  ([contrato](docs/data-contracts/daily_customer_metrics.md)).
+- `rejected`: los pedidos y devoluciones que no se han podido usar, y por qué
+  ([contrato](docs/data-contracts/rejected.md)).
+
+También escribe `quality_report.json`, con seis controles de calidad. Un
+control fallido no detiene el pipeline: hay que mirar el informe.
 
 El equipo trabaja con agentes de código. La herramienta principal es
 **Claude Code**.
 
 ## Estado actual
 
-El pipeline funciona con los datos que hay en `data/inbox/` (del 1 al 3 de
-septiembre de 2026). Los tickets abiertos están en `docs/tickets/`:
+El pipeline procesa los datos que hay en `data/inbox/` (del 1 al 7 de
+septiembre de 2026). El detalle está en [`docs/STATUS.md`](docs/STATUS.md), y
+los tickets, en `docs/tickets/`:
 
 - [KIV-100](docs/tickets/KIV-100.md): incorporación al pipeline.
+- [KIV-101](docs/tickets/KIV-101.md): devoluciones y métricas diarias por
+  cliente. Sigue esta [especificación](docs/specs/KIV-101/spec.md).
 
 La tienda envía nuevas entregas de datos con su ticket. Para simularlo:
 
@@ -61,9 +72,17 @@ el entorno virtual (`.venv\Scripts\Activate.ps1` en PowerShell,
 | `python tasks.py setup` | Comprueba la versión de Python y las dependencias |
 | `python tasks.py run` | Ejecuta el pipeline sobre `data/inbox/` y escribe `output/` |
 | `python tasks.py test` | Ejecuta los tests |
-| `python tasks.py check` | Comprobaciones básicas sobre `output/` |
+| `python tasks.py check` | Comprueba los ficheros, las columnas y el formato de `output/`, no las cifras |
+| `python tasks.py acceptance` | Comprueba los escenarios de la especificación de KIV-101, con sus cifras |
 | `python tasks.py deliver N` | Recibe la entrega `N` de la tienda |
 | `python tasks.py reset` | Borra `output/` |
+
+Para comprobar que los tests detectan código roto (alrededor de un minuto; no
+modifica el repositorio):
+
+```bash
+uv run python docs/specs/KIV-101/mutants.py
+```
 
 ## Interfaz de ejecución
 
@@ -83,17 +102,25 @@ kivora-pipeline/
 ├── kivora/                 código del pipeline
 │   ├── __main__.py         punto de entrada (python -m kivora)
 │   ├── ingest.py           carga las fuentes en SQLite sin limpiarlas
+│   ├── values.py           fechas, importes y conversión a euros
+│   ├── refunds.py          decide qué devoluciones se aceptan
+│   ├── quality.py          controles de calidad (quality_report.json)
 │   ├── pipeline.py         orquesta la carga, el SQL y la exportación
-│   └── check.py            comprobaciones básicas de output/
+│   └── check.py            comprueba ficheros, columnas y formato de output/
 ├── sql/                    transformaciones en SQL (SQLite)
 ├── tests/                  tests (pytest)
+├── acceptance/             escenarios de la especificación de KIV-101
 ├── data/
 │   ├── inbox/              entregas de la tienda: no se modifican nunca
 │   └── reference/          tablas de referencia (tipos de cambio)
 ├── deliveries/             entregas futuras, para python tasks.py deliver
 ├── docs/
+│   ├── STATUS.md           en qué punto está el proyecto
 │   ├── sources.md          formato de cada fuente
 │   ├── data-contracts/     qué garantiza cada tabla de salida
+│   ├── specs/              especificación y plan de cada ticket
+│   ├── analysis.md         análisis del código de la fase 1
+│   ├── report.md           memoria del proyecto
 │   └── tickets/            peticiones de negocio
 ├── assignment.md           enunciado de la práctica
 └── tasks.py                lanzador de tareas

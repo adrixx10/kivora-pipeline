@@ -489,6 +489,28 @@ lo para la regla 5.
 - **Terminada porque:** `mutants.py` termina con 0: la suite pasa sin roturas (529 tests) y se
   detectan todas.
 
+### T12. Documentación
+
+- **Feedback:**
+  - Revisión de los tests de `check.py`: se enseñaron antes del código. De los 60, **14
+    pasaban ya sin tocar nada**: la salida correcta, los ficheros solo con cabecera, las
+    columnas de más y los errores de `daily_sales.csv` y `top_customers.csv` que `check` ya
+    detectaba. Solo protegen de retrocesos.
+  - Se probaron con una versión provisional del agente, fuera del repositorio, que no es una
+    referencia independiente.
+  - El responsable decidió que un control de calidad fallido sea un aviso de `check` y no un
+    error, como en R17.
+- **Cambios:**
+  - `kivora/check.py` comprueba las cinco salidas y su formato. Antes, un importe que no era un
+    número lo detenía con una excepción, y `NaN` se daba por bueno.
+  - Contratos nuevos de `daily_customer_metrics` y `rejected`. Al día `docs/sources.md`,
+    `README.md` y `CLAUDE.md`.
+  - `docs/analysis.md` y `docs/analysis/mutants.py` avisan de que describen el tag `phase-1`.
+    Se comprobó sobre una copia de ese tag: el script funciona allí y da 5 de 10, como entonces.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.
+- **Terminada porque:** `run`, `test`, `check` y `acceptance` terminan con 0, y se han
+  ejecutado todos los comandos documentados menos `deliver`, que solo lanza el responsable.
+
 ## 4. Trazabilidad
 
 _Fase 4._

@@ -1,6 +1,14 @@
 # Análisis del pipeline (KIV-100)
 
-Describe el pipeline **tal como está hoy**, defectos incluidos. No se ha
+> **Describe el código del tag `phase-1`, no el actual.** KIV-101 corrigió después estos
+> defectos: lo que hace ahora el pipeline está en su
+> [especificación](specs/KIV-101/spec.md). Los números de línea, las salidas y el comando
+> del apartado A son de ese tag. Con el código actual, `latent_cases.py` y
+> `contract_reference.py` siguen funcionando y ya no encuentran diferencias;
+> `docs/analysis/mutants.py` solo funciona en `phase-1`, y lo sustituye
+> [`docs/specs/KIV-101/mutants.py`](specs/KIV-101/mutants.py).
+
+Describe el pipeline **tal como estaba en la fase 1**, defectos incluidos. No se ha
 cambiado código, SQL ni tests. Los datos son los de `data/inbox/` del 1 al 3
 de septiembre de 2026.
 
