@@ -383,6 +383,27 @@ lo para la regla 5.
 - **Terminada porque:** pasan los tests y E20, y no queda ninguna referencia a `stg_` en
   `kivora/` ni en `sql/`.
 
+### T7. Clasificación de devoluciones
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código. Fallaban los 49, pero 48 solo
+    porque `kivora/refunds.py` no existía: ese fallo no prueba que cada uno detecte su error
+    (las roturas previstas se prueban en T11).
+  - Por eso se ejecutaron también con `explore.py` en lugar del módulo, con un adaptador
+    fuera del repositorio: pasaron los 49, así que las cifras esperadas coinciden con la
+    referencia.
+  - El responsable aprobó los tests, pidió confirmar que los cuatro que nombra el plan tenían
+    su nombre exacto (lo tenían) y decidió P16: si la última copia de una devolución es
+    imposible, se rechaza y no se usa la anterior.
+- **Cambios:**
+  - `kivora/refunds.py` crea `accepted_refunds` y añade las demás a `rejected`. Con el código,
+    todo pasó a la primera.
+  - `kivora/pipeline.py` lo ejecuta entre `staging.sql` y las tablas de resultados.
+- **Escenarios:** siguen 5 en verde, de 46. El plan no anunciaba ninguno: `rejected.csv` se
+  exporta en T8.
+- **Terminada porque:** pasan los tests de la Verificación y, con los días 1 a 7, hay 31
+  devoluciones únicas, 28 aceptadas (1264.19 €) y 3 rechazadas.
+
 ## 4. Trazabilidad
 
 _Fase 4._

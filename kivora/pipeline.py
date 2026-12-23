@@ -4,14 +4,17 @@ import csv
 import sqlite3
 from pathlib import Path
 
-from kivora import ingest, values
+from kivora import ingest, refunds, values
 
 ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = ROOT / "sql"
 
-# Executed in this order. Each script creates the tables named after it.
-SCRIPTS = ["staging.sql", "daily_sales.sql", "top_customers.sql"]
+# staging.sql goes first, then the refunds, and then one script per result.
 EXPORTS = ["daily_sales", "top_customers"]
+
+
+def run_script(conn, name):
+    conn.executescript((SQL_DIR / name).read_text(encoding="utf-8"))
 
 
 def export_table(conn, table, path):
@@ -34,9 +37,10 @@ def run(inbox, reference, out):
         days = ingest.load_inbox(conn, inbox)
         ingest.load_reference(conn, reference)
         values.register(conn)
-        for script in SCRIPTS:
-            conn.executescript((SQL_DIR / script).read_text(encoding="utf-8"))
+        run_script(conn, "staging.sql")
+        refunds.classify(conn)
         for table in EXPORTS:
+            run_script(conn, f"{table}.sql")
             export_table(conn, table, out / f"{table}.csv")
         sales = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
         unreadable = conn.execute("SELECT name FROM unreadable_files ORDER BY name").fetchall()
