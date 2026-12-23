@@ -155,7 +155,8 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   `all_input_files_readable` falla, la salida del programa muestra un aviso con
   el nombre de cada fichero y el código de salida es 0. Es ilegible si no es
   UTF-8, si le faltan columnas (CSV), si no es una lista JSON válida
-  (`refunds.json`) o si falta, salvo `refunds.json` (R10).
+  (`refunds.json`) o si falta, salvo `refunds.json` (R10). Una lista JSON con algún
+  elemento que no es un objeto tampoco es válida: el fichero entero es ilegible (P11).
 
 ## Escenarios de aceptación
 
@@ -610,7 +611,8 @@ con `"passed": false` y su número de registros, y el código de salida es 0.
 
 ## Aclaraciones
 
-Todas están decididas. P1 a P10 surgieron al escribir los requisitos.
+Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11, al escribir
+los tests de carga (T2).
 
 | Código | Pregunta | Opciones | Decisión | Motivo | Escenarios |
 | --- | --- | --- | --- | --- | --- |
@@ -648,6 +650,7 @@ Todas están decididas. P1 a P10 surgieron al escribir los requisitos.
 | P8 | ¿Y si un fichero entero no se puede leer? | Detener / informar y seguir | Seguir, con salida 0, un control propio y un aviso | Plataforma recibe siempre los ficheros, y queda dicho que las cifras están incompletas | E22 |
 | P9 | ¿Y si falta un `orders.csv`, `customers.csv` o `payments.csv`? | Tratarlo como ilegible / ignorarlo | Como ilegible | La documentación solo permite que falte `refunds.json`; ignorarlo ocultaría ventas perdidas | E23 |
 | P10 | ¿Y si un pedido o un pago trae un estado desconocido? | Pedido: contarlo por no estar cancelado / rechazarlo. Pago: no cobrado / cobrado | Seguir el contrato: el pedido cuenta si no está cancelado y tiene algún pago `captured`; un pago solo está cobrado si su estado es exactamente `captured` | Es el contrato que consume Dirección Comercial y no cambia con este ticket | E38 |
+| P11 | ¿Y si `refunds.json` es una lista válida con un elemento que no es un objeto (`[{…}, 7]`)? | Fichero ilegible / rechazar solo ese elemento / ignorarlo | Fichero ilegible (R24) | Ese elemento no tiene ningún campo que mostrar en `rejected.csv`, e ignorarlo ocultaría una posible devolución perdida. Así queda avisado | Ninguno: `tests/test_ingest.py` |
 
 ### Consecuencias
 

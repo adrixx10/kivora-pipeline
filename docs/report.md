@@ -261,6 +261,28 @@ lo para la regla 5.
     dígito de cada bloque de cifras y exige que el escenario falle.
   - `data/inbox/` no tiene cambios.
 
+### T2. Carga de devoluciones y ficheros ilegibles
+
+- **Feedback:**
+  - Revisión: los tests se escribieron y se enseñaron antes del código. Fallaban 39 de 40;
+    el otro, `test_input_is_not_modified`, solo protege de retrocesos. El responsable
+    aprobó los tests y los nombres `_row` y `unreadable_files`.
+  - Hueco en la especificación: no decía qué hacer con una lista JSON válida con un
+    elemento que no es un objeto. El agente propuso tratar el fichero como ilegible y el
+    responsable lo aceptó.
+  - `explore.py` no trataba así ese caso: daba la lista por legible y se rompía con un
+    `TypeError`.
+- **Cambios:**
+  - Decisión P11 y línea en R24 en `spec.md`, caso nuevo en los tests y corrección de
+    `explore.py`. Las cifras de la especificación no cambian.
+  - Dos casos más de importe (`true` y un objeto), que no estaban en los tests aprobados:
+    SQLite no admite un objeto y la carga se habría roto, en contra de R20.
+  - Los cuatro casos añadidos se vieron fallar antes del código.
+- **Escenarios:** de 2 a 2 en verde, de 46 (nuevos: ninguno, como anuncia el plan). E22 y
+  E23 ya muestran su aviso, pero siguen en rojo hasta T9.
+- **Terminada porque:** `uv run pytest tests/test_ingest.py -q` da 44 en verde y cubre todos
+  los casos de la Verificación, y los 220 tests anteriores siguen pasando.
+
 ## 4. Trazabilidad
 
 _Fase 4._

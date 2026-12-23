@@ -49,6 +49,8 @@ def read_rows(source, content):
         rows = json.loads(text, parse_float=Decimal)  # JSONDecodeError también
         if not isinstance(rows, list):
             raise ValueError("no es una lista")
+        if not all(isinstance(row, dict) for row in rows):  # P11
+            raise ValueError("hay elementos que no son objetos")
         return rows
     reader = csv.DictReader(text.splitlines())
     if not set(COLUMNS[source]) <= set(reader.fieldnames or []):
