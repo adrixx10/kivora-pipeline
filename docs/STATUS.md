@@ -4,8 +4,8 @@ _Actualizado: 2026-12-23._
 
 ## Fase actual
 
-Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas las 13
-tareas. Falta cerrar la fase con el tag `phase-4`.
+Fase 4 (implementar KIV-101) cerrada con el tag `phase-4`: hechas las 13 tareas del
+[plan](specs/KIV-101/plan.md). La siguiente es la fase 5 (KIV-102), sin empezar.
 
 - `uv run python tasks.py acceptance`: 46 de 46 en verde.
 - `uv run python tasks.py test`: 589 tests en verde.
@@ -30,7 +30,8 @@ aprobación antes de seguir.
   - Pruebas en `tests/test_agent_hooks.py`.
   - Justificación, tabla de protecciones y pruebas en vivo en
     [`report.md`](report.md#2-configuración-del-agente).
-- **Fase 4, en curso:**
+- **Fase 4 (KIV-101):** tag `phase-4`. Sesiones en `docs/sessions/`, de `phase-4a.md` a
+  `phase-4c.md`.
   - T1: oráculo `acceptance` (`acceptance/`) y sus pruebas (`tests/test_acceptance.py`).
   - T2: carga de `refunds.json`, posición de cada fila y ficheros ilegibles con aviso
     (`kivora/ingest.py`). Decisión nueva: P11.
@@ -83,8 +84,6 @@ Ninguna.
 
 1. **Enviar el aviso** a Dirección Comercial (responsable), después de contrastar sus cifras
    de "antes" con el cuadro de mando real.
-2. **Sesión exportada:** `docs/sessions/phase-4b.md` llega hasta T12. Falta exportar la de
-   T13.
-3. **Cerrar la fase 4:** tag `phase-4` en su último commit, con `acceptance` en verde.
-
-La entrega 2 no se recibe hasta la fase 5.
+2. **Empezar la fase 5:** el responsable recibe la entrega 2 con
+   `! uv run python tasks.py deliver 2`, y lo recibido va en un commit propio. Después, el
+   análisis de impacto, en su commit y antes de tocar el código.
