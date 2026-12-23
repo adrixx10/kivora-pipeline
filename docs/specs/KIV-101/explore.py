@@ -38,6 +38,7 @@ COLUMNS = {
     "customers": ["customer_id", "name", "country", "signup_date"],
     "payments": ["payment_id", "order_id", "paid_at", "method", "status", "amount"],
 }
+REFUND_FIELDS = ["refund_id", "order_id", "refunded_at", "amount", "currency"]
 
 
 # --- Lectura ---------------------------------------------------------------
@@ -51,11 +52,15 @@ def read_rows(source, content):
             raise ValueError("no es una lista")
         if not all(isinstance(row, dict) for row in rows):  # P11
             raise ValueError("hay elementos que no son objetos")
-        return rows
+        # Un campo ausente es un valor ausente: el registro se rechaza con su motivo (R15).
+        return [{**dict.fromkeys(REFUND_FIELDS), **row} for row in rows]
     reader = csv.DictReader(text.splitlines())
     if not set(COLUMNS[source]) <= set(reader.fieldnames or []):
         raise ValueError("faltan columnas")
-    return list(reader)
+    rows = list(reader)
+    if any(row[column] is None for row in rows for column in COLUMNS[source]):
+        raise ValueError("hay una fila incompleta")  # no se ha leído entero (R24)
+    return rows
 
 
 def read_inbox(last_day=LAST_DAY, broken=(), missing=()):
