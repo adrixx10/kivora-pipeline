@@ -511,9 +511,61 @@ lo para la regla 5.
 - **Terminada porque:** `run`, `test`, `check` y `acceptance` terminan con 0, y se han
   ejecutado todos los comandos documentados menos `deliver`, que solo lanza el responsable.
 
+### T13. Respuestas y cierre
+
+- **Feedback:**
+  - Los dos textos se enseñaron antes de guardarlos. El responsable los aprobó sin cambios y
+    decidió dónde guardar el aviso.
+  - Al contrastar las cifras se vio que la especificación ponía R-1005 como ejemplo de
+    descuadre con caja y no lo es: su pedido, cancelado, tampoco cuenta. El agente lo señaló
+    y el responsable lo confirmó.
+- **Cambios:**
+  - Respuesta a Finanzas en [`tickets/KIV-101.md`](tickets/KIV-101.md) y aviso a Dirección
+    Comercial en [`tickets/KIV-101-aviso-comercial.md`](tickets/KIV-101-aviso-comercial.md).
+  - El "antes" del aviso sale de ejecutar el código del tag `phase-3` sobre los mismos siete
+    días. La diferencia se desglosó pedido a pedido y las causas suman el total.
+  - Corregida la consecuencia sobre caja en `spec.md`, en su propio commit (`96ea8d5`).
+  - Tabla de trazabilidad, en la sección 4. El código y los tests no se han tocado.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.
+- **Terminada porque:** las cifras de los dos textos coinciden con la salida del pipeline
+  (las de "antes", con la del código anterior) y `git status` solo muestra los ficheros de
+  la tarea.
+
 ## 4. Trazabilidad
 
-_Fase 4._
+Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
+los comprueba `uv run python tasks.py acceptance`. De los tests de `tests/` se citan los
+principales de cada requisito.
+
+| Requisito | Escenarios | Tests |
+| --- | --- | --- |
+| R1. Última versión | E3, E6, E13, E21, E35, E36 | `test_sales.py`: `test_repeated_order_counts_once`, `test_last_version_is_used`, `test_impossible_last_version_rejects_the_order` |
+| R2. Venta | E4, E6, E12, E21, E23, E32, E34, E37, E38 | `test_sales.py`: `test_split_payments_do_not_duplicate_order`, `test_order_without_a_captured_payment_is_not_a_sale`, `test_unknown_order_status_counts` |
+| R3. Importe en euros | E2, E3, E4, E11, E17, E37 | `test_values.py`: `test_conversion_rounds_half_up_to_cents`; `test_daily_sales.py` y `test_metrics.py`: conversión y redondeo antes de sumar |
+| R4. Día | E8, E14, E17, E24 | `test_values.py`: `test_day_is_the_one_in_madrid`; `test_end_to_end.py`: `test_the_same_data_in_december_follow_winter_time` |
+| R5. País | E9, E10, E17, E29, E30, E33 | `test_sales.py`: `test_missing_country_is_unknown`, `test_last_known_country_is_used_and_the_order_counts_once`, `test_order_of_an_unknown_customer_counts` |
+| R6. Devoluciones duplicadas | E7, E18, E31 | `test_refunds.py`: `test_repeated_refund_counts_once`, `test_last_copy_is_used_even_if_it_is_impossible` |
+| R7. Pedido válido | E5, E6, E23, E26, E28, E34, E36 | `test_refunds.py`: `test_refund_without_order_is_rejected`, `test_refund_of_a_cancelled_order_is_rejected`, `test_refund_of_an_unpaid_order_is_rejected` |
+| R8. Moneda y fecha coherentes | E27 | `test_refunds.py`: `test_refund_in_another_currency_is_rejected`, `test_refund_before_its_order_is_rejected` |
+| R9. Límite del pedido | E1, E2, E11, E25 | `test_refunds.py`: `test_several_refunds_of_one_order_all_count`, `test_excess_is_rejected_whole_and_a_later_one_that_fits_is_accepted`, `test_limit_is_exact` |
+| R10. Días sin devoluciones | E18, E41 | `test_ingest.py`: `test_day_without_refunds_is_normal` |
+| R11. Grano | E1, E8, E9, E18, E21 | `test_metrics.py`: `test_one_row_per_customer_and_day_in_order`, `test_orders_and_refunds_same_day_do_not_multiply` |
+| R12. Columnas | E1, E8 | `test_metrics.py`: `test_net_amount_is_gross_minus_refunded`, `test_partial_refund_subtracts_only_its_amount`, `test_last_purchase_is_the_last_one_up_to_that_day` |
+| R13. Contenido de `rejected.csv` | E2, E5, E6, E7, E12, E13, E15, E26, E28, E32, E34, E36 | `test_rejected.py`: `test_normal_business_is_not_rejected`, `test_real_data_first_week` |
+| R14. Columnas de `rejected.csv` | E5, E15, E28 | `test_values.py`: `test_amount_is_shown_with_two_decimals_or_as_it_came`; `test_rejected.py`: `test_an_impossible_amount_with_a_comma_does_not_break_the_file` |
+| R15. Motivos | E15, E32, E33 | `test_refunds.py`: `test_only_the_first_reason_is_given`; `test_sales.py`: `test_order_with_a_data_problem_is_rejected_once` |
+| R16. Controles | E19, E22 | `test_quality.py`: un test que hace fallar cada control, y `test_report_has_the_format_of_the_ticket` |
+| R17. Un control fallido no detiene | E22, E42 | `test_quality.py`: `test_a_failed_check_does_not_stop_the_pipeline` |
+| R18. `daily_sales` | E16, E17 | `test_daily_sales.py`; `test_pipeline.py`: `test_daily_sales_matches_the_contract_for_the_initial_days` |
+| R19. `top_customers` | E20 | `test_top_customers.py`: `test_ties_are_ordered_by_customer_id`, `test_amounts_are_compared_in_eur` |
+| R20. Registros imposibles | E28 | `test_values.py`: `test_impossible_amount_is_none`, `test_impossible_date_is_none`; `test_refunds.py`: `test_null_refund_amount_is_rejected` |
+| R21. Mismo resultado | E15, E39 | `test_end_to_end.py`: `test_the_result_does_not_depend_on_the_hash_seed`; `test_rejected.py`: `test_rows_are_ordered_by_their_columns` |
+| R22. Entrada intacta | E40 | `test_ingest.py`: `test_input_is_not_modified` |
+| R23. Datos generales | E24 | `test_end_to_end.py`: `test_code_has_no_values_from_the_data`, `test_figures_do_not_depend_on_the_identifiers` |
+| R24. Ficheros ilegibles | E22, E23 | `test_ingest.py`: `test_unreadable_file_gives_no_rows_and_the_rest_is_loaded`; `test_quality.py`: `test_damaged_and_missing_files_are_reported` |
+
+Los siete casos que pide el enunciado, con la rotura que detecta cada test, están en el
+[plan](specs/KIV-101/plan.md#tests-que-pide-el-enunciado).
 
 ## 5. Cambio de esquema
 

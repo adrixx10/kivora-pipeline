@@ -4,9 +4,8 @@ _Actualizado: 2026-12-23._
 
 ## Fase actual
 
-Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 a
-T12, de 13. La siguiente es **T13**, la última: respuesta a Finanzas y aviso a Dirección
-Comercial.
+Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas las 13
+tareas. Falta cerrar la fase con el tag `phase-4`.
 
 - `uv run python tasks.py acceptance`: 46 de 46 en verde.
 - `uv run python tasks.py test`: 589 tests en verde.
@@ -54,9 +53,12 @@ aprobación antes de seguir.
   - T11: `docs/specs/KIV-101/mutants.py` comprueba que los tests detectan código roto.
   - T12: contratos de las salidas nuevas, documentación al día y `check` para las cinco
     salidas. Un control de calidad fallido es un aviso de `check`, no un error.
+  - T13: respuesta a Finanzas ([`tickets/KIV-101.md`](tickets/KIV-101.md)),
+    [aviso a Dirección Comercial](tickets/KIV-101-aviso-comercial.md) y trazabilidad en
+    [`report.md`](report.md#4-trazabilidad).
 
-El pipeline ya genera todo lo que pide KIV-101. No debe ponerse en marcha hasta avisar a
-Dirección Comercial (T13).
+El pipeline ya genera todo lo que pide KIV-101. No debe ponerse en marcha hasta que el
+responsable envíe el aviso a Dirección Comercial.
 
 ## Decisiones tomadas
 
@@ -79,16 +81,10 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **T13,** según el [plan](specs/KIV-101/plan.md#t13-respuestas-y-cierre). El responsable
-   revisa los borradores antes del commit.
-   - Respuesta a Finanzas en [`tickets/KIV-101.md`](tickets/KIV-101.md): las tres devoluciones
-     rechazadas, por qué el neto puede no coincidir con caja, por qué pueden cambiar días
-     pasados y por qué puede quedar un neto de -0.01.
-   - Aviso a Dirección Comercial, con las cifras de `daily_sales` y `top_customers` antes y
-     después. Lo envía el responsable, antes de poner KIV-101 en marcha.
-   - Revisar el registro de tareas de [`report.md`](report.md) y añadir la trazabilidad.
-2. **Cerrar la fase 4:** tag `phase-4` en su último commit, con `acceptance` en verde.
-3. **Sesión exportada:** `docs/sessions/phase-4b.md` está sin commit y no recoge desde T11.
-   Hay que volver a exportarla antes de subirla.
+1. **Enviar el aviso** a Dirección Comercial (responsable), después de contrastar sus cifras
+   de "antes" con el cuadro de mando real.
+2. **Sesión exportada:** `docs/sessions/phase-4b.md` llega hasta T12. Falta exportar la de
+   T13.
+3. **Cerrar la fase 4:** tag `phase-4` en su último commit, con `acceptance` en verde.
 
 La entrega 2 no se recibe hasta la fase 5.
