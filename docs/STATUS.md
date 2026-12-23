@@ -5,11 +5,15 @@ _Actualizado: 2026-12-23._
 ## Fase actual
 
 Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 a
-T6, de 13. La siguiente es **T7**: clasificación de devoluciones.
+T12, de 13. La siguiente es **T13**, la última: respuesta a Finanzas y aviso a Dirección
+Comercial.
 
-`uv run python tasks.py acceptance`: 5 de 46 en verde (E16, E17, E20, E40 e
-`inbox-exit-code`). Seguirá en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
-En cada tarea, el agente enseña los tests y espera la aprobación antes de escribir código.
+- `uv run python tasks.py acceptance`: 46 de 46 en verde.
+- `uv run python tasks.py test`: 589 tests en verde.
+- `uv run python docs/specs/KIV-101/mutants.py`: 26 de 26 roturas detectadas.
+
+En cada tarea, el agente enseña los tests (o los borradores, si son textos) y espera la
+aprobación antes de seguir.
 
 ## Cerrado
 
@@ -41,9 +45,18 @@ En cada tarea, el agente enseña los tests y espera la aprobación antes de escr
     `test_gross_matches_source_total` (D8).
   - T6: `top_customers` se calcula desde `sales`. Sus cifras cambian. Eliminadas las tablas
     `stg_*`; el resumen del programa dice "Ventas: N". Decisión nueva: P15.
+  - T7: clasificación de devoluciones (`kivora/refunds.py`). Decisión nueva: P16.
+  - T8: `daily_customer_metrics.csv` y `rejected.csv`.
+  - T9: seis controles de calidad (`kivora/quality.py`) en `quality_report.json`. Decisión
+    nueva: P17.
+  - T10: pruebas de extremo a extremo (`tests/test_end_to_end.py`), también con los datos
+    reales en invierno y con otros identificadores.
+  - T11: `docs/specs/KIV-101/mutants.py` comprueba que los tests detectan código roto.
+  - T12: contratos de las salidas nuevas, documentación al día y `check` para las cinco
+    salidas. Un control de calidad fallido es un aviso de `check`, no un error.
 
-`daily_sales` y `top_customers` ya cuentan las mismas ventas. Faltan las salidas nuevas de
-KIV-101 (T7 a T9): esta versión intermedia no debe ponerse en marcha.
+El pipeline ya genera todo lo que pide KIV-101. No debe ponerse en marcha hasta avisar a
+Dirección Comercial (T13).
 
 ## Decisiones tomadas
 
@@ -66,9 +79,16 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **Fase 4:** seguir el plan, desde T7.
-   - Cada tarea se cierra con `/cerrar-tarea Tn`.
-2. **Antes de poner KIV-101 en marcha:** avisar a Dirección Comercial de que cambian las
-   cifras de `daily_sales` y `top_customers`.
+1. **T13,** según el [plan](specs/KIV-101/plan.md#t13-respuestas-y-cierre). El responsable
+   revisa los borradores antes del commit.
+   - Respuesta a Finanzas en [`tickets/KIV-101.md`](tickets/KIV-101.md): las tres devoluciones
+     rechazadas, por qué el neto puede no coincidir con caja, por qué pueden cambiar días
+     pasados y por qué puede quedar un neto de -0.01.
+   - Aviso a Dirección Comercial, con las cifras de `daily_sales` y `top_customers` antes y
+     después. Lo envía el responsable, antes de poner KIV-101 en marcha.
+   - Revisar el registro de tareas de [`report.md`](report.md) y añadir la trazabilidad.
+2. **Cerrar la fase 4:** tag `phase-4` en su último commit, con `acceptance` en verde.
+3. **Sesión exportada:** `docs/sessions/phase-4b.md` está sin commit y no recoge desde T11.
+   Hay que volver a exportarla antes de subirla.
 
 La entrega 2 no se recibe hasta la fase 5.
