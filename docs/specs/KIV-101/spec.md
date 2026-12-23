@@ -109,7 +109,7 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   | ---: | --- | --- | --- |
   | 1 | `missing_id` | ambos | No trae identificador |
   | 2 | `invalid_date` | ambos | Falta una fecha necesaria o no se puede leer |
-  | 3 | `invalid_amount` | ambos | Importe vacío, ilegible o negativo. En `refunds`, también cero |
+  | 3 | `invalid_amount` | ambos | Importe vacío, ilegible, negativo o de 1.000.000.000.000 o más en su moneda (P12). En `refunds`, también cero |
   | 4 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
   | 5 | `order_not_found` | `refunds` | El pedido no existe |
   | 6 | `order_rejected` | `refunds` | El pedido fue rechazado |
@@ -611,8 +611,8 @@ con `"passed": false` y su número de registros, y el código de salida es 0.
 
 ## Aclaraciones
 
-Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11, al escribir
-los tests de carga (T2).
+Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11 y
+P12, al escribir los tests de T2 y T3.
 
 | Código | Pregunta | Opciones | Decisión | Motivo | Escenarios |
 | --- | --- | --- | --- | --- | --- |
@@ -651,6 +651,7 @@ los tests de carga (T2).
 | P9 | ¿Y si falta un `orders.csv`, `customers.csv` o `payments.csv`? | Tratarlo como ilegible / ignorarlo | Como ilegible | La documentación solo permite que falte `refunds.json`; ignorarlo ocultaría ventas perdidas | E23 |
 | P10 | ¿Y si un pedido o un pago trae un estado desconocido? | Pedido: contarlo por no estar cancelado / rechazarlo. Pago: no cobrado / cobrado | Seguir el contrato: el pedido cuenta si no está cancelado y tiene algún pago `captured`; un pago solo está cobrado si su estado es exactamente `captured` | Es el contrato que consume Dirección Comercial y no cambia con este ticket | E38 |
 | P11 | ¿Y si `refunds.json` es una lista válida con un elemento que no es un objeto (`[{…}, 7]`)? | Fichero ilegible / rechazar solo ese elemento / ignorarlo | Fichero ilegible (R24) | Ese elemento no tiene ningún campo que mostrar en `rejected.csv`, e ignorarlo ocultaría una posible devolución perdida. Así queda avisado | Ninguno: `tests/test_ingest.py` |
+| P12 | ¿Y un importe legible pero desmesurado (`1e20`)? | Rechazar desde un límite / aceptarlo | Rechazar con `invalid_amount` desde 1.000.000.000.000 en la moneda original | En céntimos puede no caber en un entero de SQLite, y el pipeline se detendría (R20). El límite es arbitrario: muy por encima de un pedido real y con margen para sumar | Ninguno: `tests/test_values.py` |
 
 ### Consecuencias
 

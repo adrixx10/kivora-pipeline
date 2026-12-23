@@ -27,6 +27,7 @@ FIRST_DAY, LAST_DAY = "2026-09-01", "2026-09-07"
 MADRID = ZoneInfo("Europe/Madrid")
 CENT = Decimal("0.01")
 ZERO = Decimal("0.00")
+AMOUNT_LIMIT = Decimal("1000000000000")
 
 METRICS_HEADER = ("metric_date,customer_id,country,orders_count,gross_amount,"
                   "refunded_amount,net_amount,refunds_count,last_purchase_date")
@@ -108,12 +109,15 @@ def parse_time(text):
 
 
 def parse_amount(value, source):
-    """Un pedido puede valer cero (cupón del 100 %); una devolución, no (P6)."""
+    """Un pedido puede valer cero (cupón del 100 %); una devolución, no (P6).
+
+    Desde un billón, el importe es imposible (P12)."""
     try:
         amount = Decimal(str(value))
     except InvalidOperation:
         return None
-    if not amount.is_finite() or amount < 0 or (amount == 0 and source == "refunds"):
+    if (not amount.is_finite() or not 0 <= amount < AMOUNT_LIMIT
+            or (amount == 0 and source == "refunds")):
         return None
     return amount
 

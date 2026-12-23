@@ -4,8 +4,8 @@ _Actualizado: 2026-12-23._
 
 ## Fase actual
 
-Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 y
-T2, de 13. La siguiente es **T3**: fechas e importes.
+Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hechas T1 a
+T3, de 13. La siguiente es **T4**: base común de ventas.
 
 `uv run python tasks.py acceptance`: 2 de 46 en verde (E40 e `inbox-exit-code`). Seguirá
 en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
@@ -30,6 +30,9 @@ en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
   - T1: oráculo `acceptance` (`acceptance/`) y sus pruebas (`tests/test_acceptance.py`).
   - T2: carga de `refunds.json`, posición de cada fila y ficheros ilegibles con aviso
     (`kivora/ingest.py`). Decisión nueva: P11.
+  - T3: fechas, importes y conversión (`kivora/values.py`), también para SQL. Todavía no
+    las usa el pipeline. Decisión nueva: P12.
+  - Ajuste de `gate.py`: un test que deja de ejecutarse cuenta como retroceso.
 
 Las transformaciones siguen como al principio: los defectos de `analysis.md` no están
 corregidos. Con los días 1 a 7, varios que eran latentes ya afectan a las cifras. Se
@@ -56,7 +59,7 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **Fase 4:** seguir el plan, desde T3.
+1. **Fase 4:** seguir el plan, desde T4.
    - Cada tarea se cierra con `/cerrar-tarea Tn`.
 2. **Antes de poner KIV-101 en marcha:** avisar a Dirección Comercial de que cambian las
    cifras de `daily_sales` y `top_customers`.

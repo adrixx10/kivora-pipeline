@@ -297,6 +297,23 @@ lo para la regla 5.
 - **Terminada porque:** `uv run pytest tests/test_ingest.py -q` da 44 en verde y cubre todos
   los casos de la Verificación, y los 220 tests anteriores siguen pasando.
 
+### T3. Fechas e importes
+
+- **Feedback:**
+  - Revisión: los tests se enseñaron antes del código y fallaban todos, porque no existía
+    `kivora/values.py`. El responsable aprobó los tests y los nombres, y vio que en ese
+    estado el Stop no comprobaba nada (ver el ajuste de la fase 3).
+  - Hueco en la especificación: un importe como `1e20` es legible, pero en céntimos no cabe
+    en un entero de SQLite (`OverflowError`, comprobado). El agente propuso rechazarlo desde
+    un billón y el responsable lo aceptó.
+- **Cambios:** decisión P12 y límite en R15 en `spec.md`, el mismo límite en `explore.py`
+  (las cifras de la especificación no cambian) y cuatro casos más en los tests, escritos
+  antes del código. Con el código, todo pasó a la primera.
+- **Escenarios:** de 2 a 2 en verde, de 46 (nuevos: ninguno). El pipeline empieza a usar
+  estas funciones en T4.
+- **Terminada porque:** `uv run pytest tests/test_values.py -q` da 68 en verde y cubre todos
+  los casos de la Verificación, y los 268 tests anteriores siguen pasando.
+
 ## 4. Trazabilidad
 
 _Fase 4._
