@@ -10,15 +10,17 @@ ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = ROOT / "sql"
 
 # staging.sql goes first, then the refunds, and then one script per result.
-EXPORTS = ["daily_sales", "top_customers"]
+RESULTS = ["daily_sales", "top_customers", "daily_customer_metrics"]
+# `rejected` has no script: staging.sql and the refunds fill it.
+EXPORTS = [*RESULTS, "rejected"]
 
 
 def run_script(conn, name):
     conn.executescript((SQL_DIR / name).read_text(encoding="utf-8"))
 
 
-def export_table(conn, table, path):
-    cursor = conn.execute(f"SELECT * FROM {table}")
+def export_table(conn, table, path, order=""):
+    cursor = conn.execute(f"SELECT * FROM {table} {order}")
     header = [column[0] for column in cursor.description]
     with open(path, "w", encoding="utf-8", newline="") as fh:
         writer = csv.writer(fh, lineterminator="\n")
@@ -39,9 +41,11 @@ def run(inbox, reference, out):
         values.register(conn)
         run_script(conn, "staging.sql")
         refunds.classify(conn)
-        for table in EXPORTS:
+        for table in RESULTS:
             run_script(conn, f"{table}.sql")
             export_table(conn, table, out / f"{table}.csv")
+        export_table(conn, "rejected", out / "rejected.csv",
+                     "ORDER BY source, record_id, reason, day, amount, currency")
         sales = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
         unreadable = conn.execute("SELECT name FROM unreadable_files ORDER BY name").fetchall()
     finally:

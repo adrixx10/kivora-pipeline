@@ -404,6 +404,23 @@ lo para la regla 5.
 - **Terminada porque:** pasan los tests de la Verificación y, con los días 1 a 7, hay 31
   devoluciones únicas, 28 aceptadas (1264.19 €) y 3 rechazadas.
 
+### T8. `daily_customer_metrics.csv` y `rejected.csv`
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código. Fallaban los 21, porque los dos
+    ficheros no existían. Como en T7, se ejecutaron también con `explore.py` en lugar del
+    pipeline, y pasaron los 21. El responsable los aprobó.
+  - Al escribirlos se vio que el neto puede quedar en -0.01 si un pedido en otra moneda se
+    devuelve entero en varias partes. Es lo que piden R3 y R9 y no se cambia; el responsable
+    pidió explicarlo a Finanzas, y está apuntado en T13 del plan.
+- **Cambios:**
+  - `sql/daily_customer_metrics.sql` suma ventas y devoluciones por separado y las une
+    después, para que no se multipliquen. Con el código, todo pasó a la primera.
+  - `kivora/pipeline.py` exporta los dos ficheros, `rejected.csv` ordenado por sus columnas.
+- **Escenarios:** de 5 a 38 en verde, de 46 (nuevos: E1 a E15, E18, E21, E24 a E38 e
+  `inbox-gross`). A los 8 restantes solo les falta `quality_report.json` (T9).
+- **Terminada porque:** pasan los tests y todos los escenarios de la Verificación.
+
 ## 4. Trazabilidad
 
 _Fase 4._

@@ -271,7 +271,9 @@ comandos documentados se han ejecutado.
 
 - `docs/tickets/KIV-101.md`: respuesta a Finanzas en lenguaje de negocio. Incluye las
   tres devoluciones rechazadas, por qué el neto puede no coincidir con caja y por qué
-  pueden cambiar días pasados.
+  pueden cambiar días pasados. También, por qué puede quedar un neto de -0.01: si un pedido
+  en otra moneda se devuelve entero en varias partes, cada una se redondea a euros por
+  separado (R3 y R9). Ejemplo: 1.00 GBP son 1.17 €, y dos devoluciones de 0.50 GBP, 1.18 €.
 - Aviso a Dirección Comercial, con las cifras de `daily_sales` y `top_customers` antes
   y después. Lo envía el responsable del repositorio.
 - `docs/report.md`: revisar el registro de las tareas y añadir la trazabilidad.
