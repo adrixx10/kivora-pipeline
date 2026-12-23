@@ -669,8 +669,11 @@ los de T6, T7 y T9.
   corrige en una carpeta posterior a su fecha (R6, R11).
 - **Una devolución aceptada puede pasar a rechazada.** Ocurre si su pedido se
   cancela después: desaparece del día en que se publicó.
-- **El neto puede no coincidir con caja.** R-1005 y R-1009 se rechazan enteras,
-  aunque el dinero haya salido. Finanzas las encontrará en `rejected.csv`.
+- **El neto puede no coincidir con caja.** R-1003 (25.00 EUR) y R-1009 (50.00 USD,
+  46.00 EUR) se rechazan enteras, aunque el dinero haya salido: hasta 71.00 EUR de
+  diferencia. R-1005 no altera el total, porque su pedido cancelado tampoco cuenta;
+  solo difieren los días, con el cobro el día 4 y la devolución el 5. Finanzas las
+  encontrará en `rejected.csv`.
 - **Los cinco primeros controles deberían pasar siempre.** Miden la tabla ya
   filtrada: un fallo indica un error del pipeline, no un problema en los datos.
 - **Un pedido de importe cero también necesita un pago `captured`.** Es la
