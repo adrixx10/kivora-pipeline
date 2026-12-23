@@ -247,6 +247,19 @@ dejará de funcionar al cambiar el SQL.
   exige que falle **el test indicado en la tabla**, no cualquiera.
 - Aplica otras cuatro y exige que falle algún test: fecha en UTC, sin conversión de
   moneda, exceso comparado en EUR y sin filtro de cancelados.
+- Aplica las siete roturas con las que se probó T10 y exige que falle el test indicado, de
+  `tests/test_end_to_end.py`. Esos tests pasaron desde el principio: sin estas roturas no
+  consta que sepan fallar.
+
+  | Rotura | Cambio | Test que debe fallar |
+  | --- | --- | --- |
+  | Filas en el orden de un conjunto | `kivora/pipeline.py`: `writer.writerows(set(cursor.fetchall()))` | `test_the_result_does_not_depend_on_the_hash_seed` |
+  | Un inbox sin días da error | `kivora/pipeline.py`: quitar `if days else "Sin días."` | `test_inbox_without_days_gives_only_headers` |
+  | Hora fija UTC+2 | `kivora/values.py`: `MADRID = timezone(timedelta(hours=2))` | `test_the_same_data_in_december_follow_winter_time` |
+  | Solo pedidos que empiezan por `K-` | `sql/staging.sql`, en `sales`: añadir `AND o.order_id LIKE 'K-%'` | `test_figures_do_not_depend_on_the_identifiers` |
+  | Clientes cortados a cuatro letras | `sql/top_customers.sql`: `substr(customer_id, 1, 4) AS customer_id` | `test_figures_do_not_depend_on_the_identifiers` |
+  | Pedidos tratados como números | `sql/staging.sql`, en los pagos: `CAST(p.order_id AS INTEGER) = o.order_id` | `test_figures_do_not_depend_on_the_identifiers` |
+  | Una fecha escrita en el SQL | `sql/top_customers.sql`: `FROM sales WHERE sale_day >= '2026-09-01'` | `test_code_has_no_values_from_the_data` |
 - Si no encuentra el texto que debe cambiar, da error: una rotura que no se aplica no
   cuenta como detectada.
 - Sale con 0 solo si los tests pasan sin roturas y se detectan todas.

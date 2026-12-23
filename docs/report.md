@@ -441,6 +441,35 @@ lo para la regla 5.
 - **Terminada porque:** cada control tiene tests que lo hacen fallar con su número de
   registros, y pasan todos los escenarios de la Verificación.
 
+### T10. Ejecución de extremo a extremo
+
+- **Feedback:**
+  - **Los cinco tests pasaron desde el principio, sin tocar el código.** T10 comprueba lo ya
+    construido en T2 a T9, así que aquí no se cumple la regla 1 del plan (ver fallar el test
+    antes del código):
+    - `test_the_result_does_not_depend_on_the_hash_seed`
+    - `test_inbox_without_days_gives_only_headers`
+    - `test_code_has_no_values_from_the_data`
+    - `test_the_same_data_in_december_follow_winter_time`
+    - `test_figures_do_not_depend_on_the_identifiers`
+  - Para saber que pueden fallar se aplicaron siete roturas en copias temporales, fuera del
+    repositorio: filas en el orden de un conjunto, un inbox sin días que da error, hora fija
+    UTC+2, solo pedidos que empiezan por `K-`, clientes cortados a cuatro letras, pedidos
+    tratados como números y una fecha escrita en el SQL. Cada una hizo fallar el test previsto,
+    y cada test falló con alguna.
+  - La prueba de los identificadores la pidió el responsable: no estaba en el plan. Cambia
+    todos los códigos de pedidos, clientes, pagos y devoluciones de los días 1 a 7, y exige las
+    mismas cifras al deshacer el cambio.
+  - La primera versión de los tests fallaba por un error suyo, no del pipeline: no contaba con
+    que un CSV real puede traer solo la cabecera.
+- **Cambios:**
+  - Solo tests: `tests/test_end_to_end.py`. El pipeline no se ha tocado.
+  - Las siete roturas quedan en la lista de T11 del plan, a petición del responsable, para
+    que `mutants.py` las reproduzca.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.
+- **Terminada porque:** se cumplen los cinco puntos de la Verificación y `acceptance` termina
+  con código 0.
+
 ## 4. Trazabilidad
 
 _Fase 4._
