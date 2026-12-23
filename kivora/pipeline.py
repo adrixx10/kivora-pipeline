@@ -4,7 +4,7 @@ import csv
 import sqlite3
 from pathlib import Path
 
-from kivora import ingest, refunds, values
+from kivora import ingest, quality, refunds, values
 
 ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = ROOT / "sql"
@@ -46,6 +46,7 @@ def run(inbox, reference, out):
             export_table(conn, table, out / f"{table}.csv")
         export_table(conn, "rejected", out / "rejected.csv",
                      "ORDER BY source, record_id, reason, day, amount, currency")
+        quality.write_report(conn, out / "quality_report.json")
         sales = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
         unreadable = conn.execute("SELECT name FROM unreadable_files ORDER BY name").fetchall()
     finally:
@@ -54,4 +55,5 @@ def run(inbox, reference, out):
         print(f"AVISO: {name} falta o no se puede leer; no se usa ninguna de sus filas")
     print(f"Días procesados: {len(days)} ({days[0]} .. {days[-1]})" if days else "Sin días.")
     print(f"Ventas: {sales}")
-    print(f"Salida en {out}/: " + ", ".join(f"{t}.csv" for t in EXPORTS))
+    print(f"Salida en {out}/: " + ", ".join(
+        [*(f"{t}.csv" for t in EXPORTS), "quality_report.json"]))

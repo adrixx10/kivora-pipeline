@@ -421,6 +421,26 @@ lo para la regla 5.
   `inbox-gross`). A los 8 restantes solo les falta `quality_report.json` (T9).
 - **Terminada porque:** pasan los tests y todos los escenarios de la Verificación.
 
+### T9. Controles de calidad
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código. Fallaban los 28, porque no existían
+    ni `kivora/quality.py` ni el informe.
+  - `explore.py` no sirve para tablas alteradas a propósito. Se probaron con unos controles
+    provisionales del agente, fuera del repositorio: demuestran que los tests se pueden
+    cumplir, pero no son una referencia independiente. Se avisó de ello al responsable, que
+    aprobó los tests.
+  - Al escribirlos se vio que restar totales deja pasar una devolución perdida si otra se
+    cuenta dos veces. El responsable decidió comparar cada `refund_id` (P17).
+- **Cambios:**
+  - `kivora/quality.py` calcula los seis controles sobre las tablas finales y escribe
+    `quality_report.json`. Con el código, todo pasó a la primera.
+  - `kivora/pipeline.py` lo ejecuta al final y nombra el fichero en el resumen.
+- **Escenarios:** de 38 a 46 en verde, de 46 (nuevos: E19, E22, E23, E39, E41, E42,
+  `inbox-files` e `inbox-quality`).
+- **Terminada porque:** cada control tiene tests que lo hacen fallar con su número de
+  registros, y pasan todos los escenarios de la Verificación.
+
 ## 4. Trazabilidad
 
 _Fase 4._
