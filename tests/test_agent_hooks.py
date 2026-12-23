@@ -445,6 +445,30 @@ def test_commit_and_stop_block_when_a_green_test_disappears(repo, stop):
     assert "t::b (ya no se ejecuta)" in err
 
 
+@pytest.mark.parametrize("green, now, declared, code", [
+    (["a", "b"], ["a"], "t::b", 0),
+    (["a", "b[1]", "b[2 x]"], ["a"], "t::b", 0),  # el nombre sin parámetros los cubre todos
+    (["a", "b[1]", "b[2]"], ["a", "b[2]"], "t::b[1]", 0),
+    (["a", "b", "c"], ["a"], "t::b", 2),  # c no está declarado
+    (["a", "bc"], ["a"], "t::b", 2),  # otro test que empieza igual
+])
+def test_commit_allows_only_the_declared_removals(repo, green, now, declared, code):
+    repo.edit_code()
+    repo.tests(passed=green)
+    repo.commit()
+    repo.edit_code()
+    repo.tests(passed=now)
+    command = f'git commit -m "T5" -m "Se sustituye.\n\nTest-retirado: {declared}" -m "Co-Authored-By: x"'
+    assert gate.commit_gate(str(repo.path), command) == code
+
+
+def test_a_declared_removal_does_not_hide_a_failure():
+    snapshot = {"tests_passed": ["t::a", "t::b"], "scenarios_passed": []}
+    absent = {"status": "absent", "passed": set(), "failed": set()}
+    tests = {"passed": {"t::a"}, "failed": {"t::b"}}
+    assert gate.regressions(snapshot, tests, absent, retired=["t::b"]) == ["test t::b"]
+
+
 def test_stop_blocks_regressions_three_times_then_warns(repo, stop):
     repo.edit_code()
     repo.acceptance(1, passed=["E1"], failed=["E2"])

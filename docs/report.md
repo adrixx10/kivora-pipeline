@@ -249,7 +249,12 @@ lo para la regla 5.
     es un retroceso. Con los escenarios de `acceptance` ya era así.
 - **Tests:** cuatro nuevos, que fallaban con el código anterior. Uno lanza el pytest de
   verdad con un fichero que no se puede importar.
-- **Consecuencia:** borrar o renombrar un test también bloquea el commit y el Stop.
+- **Consecuencia:** borrar o renombrar un test también bloquea el commit y el Stop. T5
+  sustituye un test y no se habría podido cerrar.
+- **Segundo ajuste, propuesto por el agente y aprobado por el responsable:** la puerta
+  acepta la retirada si el mensaje del commit la declara con una línea
+  `Test-retirado: <nombre>`. El responsable la ve al confirmar y queda en la historia. No
+  disculpa un test que falla, y el Stop avisa hasta que se hace el commit.
 
 ### T1. Oráculo de aceptación
 

@@ -74,6 +74,9 @@ git add <ficheros de la tarea> docs/report.md
 git commit -m "KIV-101 Tn: <qué hace la tarea>" -m "<por qué y qué escenarios pasan>" -m "Co-Authored-By: ..."
 ```
 
+Si la tarea retira o renombra un test, el mensaje explica por qué y lleva una línea
+`Test-retirado: <nombre>` por cada uno, con el nombre que muestra la puerta.
+
 Usa la línea `Co-Authored-By` de las instrucciones de la sesión. No uses `--amend`
 ni `--no-verify`. Si la puerta de commit lo bloquea, lee el motivo, arréglalo y vuelve
 al paso 3. No intentes rodearla.

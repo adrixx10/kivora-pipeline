@@ -14,7 +14,8 @@ Un solo script para tres eventos de Claude Code (el JSON llega por stdin):
   deja parar y avisa al responsable.
 
 Un test o un escenario de la foto que ya no se ejecuta cuenta como retroceso, igual que
-si fallara: no se sabe si sigue en verde.
+si fallara: no se sabe si sigue en verde. Para retirar un test a propósito, el mensaje del
+commit lleva una línea `Test-retirado: <nombre>`; el Stop avisa hasta ese commit.
 
 Sin foto, o si acceptance no existía en la foto (tasks.py responde con 2), compara lo
 que haya y no bloquea por lo que falta. acceptance tiene que imprimir una línea `PASS <id>` o
@@ -38,7 +39,8 @@ CODE_PATHS = ("kivora/", "sql/", "tests/", "tasks.py", "acceptance/")
 MAX_STOP_BLOCKS = 3
 COMMIT_RE = re.compile(r"\bgit\s+commit\b")
 TAG_RE = re.compile(r"\bgit\s+tag\b(?![^\n]*\s(?:-l|--list|-d|--delete)\b)[^\n]*?\bphase-(\d+)\b")
-RESULT_RE = re.compile(r"^\s*(PASS|FAIL)\s+(\S+)", re.MULTILINE)
+RETIRED_RE = re.compile(r"\bTest-retirado:[ \t]*([^\n\"']+)")
+RESULT_RE =re.compile(r"^\s*(PASS|FAIL)\s+(\S+)", re.MULTILINE)
 
 
 # ---------------------------------------------------------------------------
@@ -77,11 +79,21 @@ def parse_junit(path):
     return passed, failed
 
 
-def regressions(snapshot, tests, acceptance):
-    """Lo que estaba en verde en la foto y ahora falla o ya no se ejecuta. Sin foto, nada."""
+def is_retired(test, retired):
+    """El nombre sin parámetros cubre todos los casos de un test parametrizado."""
+    return any(test == name or test.startswith(f"{name}[") for name in retired)
+
+
+def regressions(snapshot, tests, acceptance, retired=()):
+    """Lo que estaba en verde en la foto y ahora falla o ya no se ejecuta. Sin foto, nada.
+
+    `retired` son los tests cuya retirada declara el commit: solo disculpa que no se
+    ejecuten, no que fallen.
+    """
     if not snapshot:
         return []
-    green, ran = set(snapshot.get("tests_passed", [])), tests["passed"] | tests["failed"]
+    ran = tests["passed"] | tests["failed"]
+    green = {t for t in snapshot.get("tests_passed", []) if t in ran or not is_retired(t, retired)}
     if green and not green & ran:
         found = [f"no se ha ejecutado ningún test de la foto; antes pasaban {len(green)}"]
     else:
@@ -197,7 +209,7 @@ def _failures(tests):
 # Eventos
 
 
-def commit_gate(root):
+def commit_gate(root, command=""):
     state = _state(root)
     pending = state / "pending.json"
     pending.unlink(missing_ok=True)
@@ -210,9 +222,13 @@ def commit_gate(root):
     if acceptance["status"] == "broken":
         return _block("acceptance no sigue el formato (código 0 o 1 y una línea PASS/FAIL por comprobación)")
     snapshot = _load(state / "snapshot.json")
-    lost = regressions(snapshot, tests, acceptance)
+    retired = [name.strip() for name in RETIRED_RE.findall(command)]
+    lost = regressions(snapshot, tests, acceptance, retired)
     if lost:
-        return _block("esto estaba en verde en la foto y ahora falla:\n" + "\n".join(f"  - {x}" for x in lost))
+        return _block("esto estaba en verde en la foto y ahora falla o ya no se ejecuta:\n"
+                      + "\n".join(f"  - {x}" for x in lost)
+                      + "\nSi un test se retira a propósito, el mensaje del commit lo declara con una línea"
+                        " `Test-retirado: <nombre>` y explica por qué.")
     _save(pending, {
         "head": _git(root, "rev-parse", "HEAD"),
         "tests_passed": sorted(tests["passed"]),
@@ -289,7 +305,7 @@ def main():
         if tag:
             return tag_gate(root, int(tag.group(1)))
         if COMMIT_RE.search(command) and "--amend" not in command:
-            return commit_gate(root)
+            return commit_gate(root, command)
     if event == "PostToolUse" and COMMIT_RE.search(command):
         return record_snapshot(root)
     return 0
