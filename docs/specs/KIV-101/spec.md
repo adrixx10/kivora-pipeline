@@ -42,7 +42,9 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   `updated_at` más reciente. Si empatan, la última recibida: la de la carpeta más
   reciente y, dentro de ella, la última fila. Las repeticiones no suman. Si esa
   versión tiene un valor imposible, o alguna tiene un `updated_at` ilegible, se
-  rechaza el pedido: no se usa una versión anterior.
+  rechaza el pedido: no se usa una versión anterior. Un pedido cancelado o no cobrado no
+  se rechaza por un valor imposible (P13), salvo que sea un `updated_at` ilegible: entonces
+  se rechaza y se informa de la última versión recibida (P14).
 - **R2. Venta.** Un pedido cuenta si su última versión no está cancelada y tiene
   al menos un pago `captured`. Cuenta una vez y entero, tenga los pagos que tenga.
   Un importe cero es válido (puede ser un cupón del 100 %) y cuenta como pedido.
@@ -611,8 +613,8 @@ con `"passed": false` y su número de registros, y el código de salida es 0.
 
 ## Aclaraciones
 
-Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11 y
-P12, al escribir los tests de T2 y T3.
+Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11 a
+P14, al escribir los tests de T2 a T4.
 
 | Código | Pregunta | Opciones | Decisión | Motivo | Escenarios |
 | --- | --- | --- | --- | --- | --- |
@@ -652,6 +654,8 @@ P12, al escribir los tests de T2 y T3.
 | P10 | ¿Y si un pedido o un pago trae un estado desconocido? | Pedido: contarlo por no estar cancelado / rechazarlo. Pago: no cobrado / cobrado | Seguir el contrato: el pedido cuenta si no está cancelado y tiene algún pago `captured`; un pago solo está cobrado si su estado es exactamente `captured` | Es el contrato que consume Dirección Comercial y no cambia con este ticket | E38 |
 | P11 | ¿Y si `refunds.json` es una lista válida con un elemento que no es un objeto (`[{…}, 7]`)? | Fichero ilegible / rechazar solo ese elemento / ignorarlo | Fichero ilegible (R24) | Ese elemento no tiene ningún campo que mostrar en `rejected.csv`, e ignorarlo ocultaría una posible devolución perdida. Así queda avisado | Ninguno: `tests/test_ingest.py` |
 | P12 | ¿Y un importe legible pero desmesurado (`1e20`)? | Rechazar desde un límite / aceptarlo | Rechazar con `invalid_amount` desde 1.000.000.000.000 en la moneda original | En céntimos puede no caber en un entero de SQLite, y el pipeline se detendría (R20). El límite es arbitrario: muy por encima de un pedido real y con margen para sumar | Ninguno: `tests/test_values.py` |
+| P13 | ¿Y si un pedido cancelado o no cobrado tiene además un valor imposible? | No informar (R13) / rechazarlo (R1) | No informar, salvo un `updated_at` ilegible | No es una venta perdida, y a Finanzas no le aporta nada. Sin `updated_at` no se sabe si la última versión está cancelada (P3) | Ninguno: `tests/test_sales.py` |
+| P14 | Si un `updated_at` es ilegible, ¿qué versión se muestra en `rejected.csv`? | La última recibida / la ilegible | La última recibida | Es lo último que envió la tienda, y es determinista como en P4 | Ninguno: `tests/test_sales.py` |
 
 ### Consecuencias
 

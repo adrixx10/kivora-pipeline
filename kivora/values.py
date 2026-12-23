@@ -46,6 +46,12 @@ def parse_amount(text, *, allow_zero):
     return amount if amount or allow_zero else None
 
 
+def show_amount(text, *, allow_zero):
+    """Amount for rejected.csv: two decimals if it is valid, or else as it came."""
+    amount = parse_amount(text, allow_zero=allow_zero)
+    return (text or "") if amount is None else f"{amount:.2f}"
+
+
 def to_cents(amount, rate):
     """EUR cents of an amount, rounded half up. None without a rate or a valid amount."""
     amount = parse_amount(amount, allow_zero=True)
@@ -55,10 +61,13 @@ def to_cents(amount, rate):
 
 
 def register(conn):
-    """instant(text), madrid_day(text), is_amount(text, allow_zero), to_cents(amount, rate)."""
-    def is_amount(text, allow_zero):
-        return parse_amount(text, allow_zero=bool(allow_zero)) is not None
-
-    for name, arguments, function in (("instant", 1, instant), ("madrid_day", 1, madrid_day),
-                                      ("is_amount", 2, is_amount), ("to_cents", 2, to_cents)):
+    """The functions for SQL, where allow_zero is a second argument: 0 or 1."""
+    functions = {
+        "instant": (1, instant),
+        "madrid_day": (1, madrid_day),
+        "is_amount": (2, lambda text, zero: parse_amount(text, allow_zero=zero) is not None),
+        "show_amount": (2, lambda text, zero: show_amount(text, allow_zero=zero)),
+        "to_cents": (2, to_cents),
+    }
+    for name, (arguments, function) in functions.items():
         conn.create_function(name, arguments, function, deterministic=True)

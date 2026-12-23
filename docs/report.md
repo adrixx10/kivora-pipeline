@@ -319,6 +319,30 @@ lo para la regla 5.
 - **Terminada porque:** `uv run pytest tests/test_values.py -q` da 68 en verde y cubre todos
   los casos de la Verificación, y los 268 tests anteriores siguen pasando.
 
+### T4. Base común de ventas
+
+- **Feedback:**
+  - Revisión de los tests: se enseñaron antes del código y fallaban los 44, porque no
+    existían las tablas `sales` y `order_status`. El responsable los aprobó.
+  - Huecos en la especificación: R1 y R13 se contradecían con un pedido cancelado o no
+    cobrado que además tiene un valor imposible, y no se decía qué versión mostrar si un
+    `updated_at` es ilegible. El agente propuso seguir lo que ya hacía `explore.py` y el
+    responsable lo aceptó.
+  - Revisión del SQL: el responsable rechazó la primera versión. Buscaba los pagos con
+    `NOT IN` en lugar del `EXISTS` que pide el plan, y `NOT IN` falla si la subconsulta
+    devuelve algún `NULL`.
+- **Cambios:**
+  - `NOT EXISTS` en `sql/staging.sql`. Ningún test distingue las dos versiones: hoy la
+    carga de un CSV no produce `NULL`.
+  - Decisiones P13 y P14, y aclaración en R1, en `spec.md`.
+  - `show_amount` en `kivora/values.py`, con 11 casos de test que fallaron antes del código:
+    muestra el importe de `rejected` con dos decimales sin pasar por `float`.
+- **Escenarios:** de 2 a 2 en verde, de 46 (nuevos: ninguno, como anuncia el plan). Las
+  tablas de resultados todavía no se calculan desde `sales`.
+- **Terminada porque:** `uv run pytest tests/test_sales.py -q` da 44 en verde. Con los días 1
+  a 7, `sales` tiene 156 filas sin pedidos repetidos y suma 18490.74. Los 342 tests
+  anteriores siguen pasando.
+
 ## 4. Trazabilidad
 
 _Fase 4._

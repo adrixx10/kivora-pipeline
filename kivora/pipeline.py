@@ -4,7 +4,7 @@ import csv
 import sqlite3
 from pathlib import Path
 
-from kivora import ingest
+from kivora import ingest, values
 
 ROOT = Path(__file__).resolve().parent.parent
 SQL_DIR = ROOT / "sql"
@@ -33,6 +33,7 @@ def run(inbox, reference, out):
     try:
         days = ingest.load_inbox(conn, inbox)
         ingest.load_reference(conn, reference)
+        values.register(conn)
         for script in SCRIPTS:
             conn.executescript((SQL_DIR / script).read_text(encoding="utf-8"))
         for table in EXPORTS:

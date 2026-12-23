@@ -80,6 +80,23 @@ def test_zero_is_valid_for_orders_and_not_for_refunds(text):
     assert values.parse_amount(text, allow_zero=False) is None
 
 
+# --- Importe en rejected.csv (R14) ----------------------------------------------------
+
+@pytest.mark.parametrize("text, allow_zero, shown", [
+    ("1000", True, "1000.00"),
+    ("5.0", False, "5.00"),
+    ("999999999999.99", True, "999999999999.99"),
+    ("0", True, "0.00"),
+    ("0", False, "0"),  # imposible en una devolución: como llegó
+    ("-5", True, "-5"),
+    ("doce", True, "doce"),
+    ("", True, ""),
+    (None, False, ""),
+])
+def test_amount_is_shown_with_two_decimals_or_as_it_came(text, allow_zero, shown):
+    assert values.show_amount(text, allow_zero=allow_zero) == shown
+
+
 # --- Conversión a céntimos de euro (R3) ------------------------------------------------
 
 @pytest.mark.parametrize("amount, rate, cents", [
@@ -118,6 +135,8 @@ def test_conversion_of_an_impossible_value_is_none(amount, rate):
     ("is_amount('0.00', 0)", 0),
     ("is_amount('-5', 1)", 0),
     ("is_amount(NULL, 1)", 0),
+    ("show_amount('1000', 1)", "1000.00"),
+    ("show_amount(NULL, 0)", ""),
     ("to_cents('57.33', '1.17')", 6708),
     ("typeof(to_cents('57.33', '1.17'))", "integer"),
     ("to_cents('57.33', NULL)", None),
