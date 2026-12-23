@@ -37,7 +37,7 @@ CSV y JSON ─> raw_* ─> versión vigente y validación ─> sales ─┬─> 
 | `sql/staging.sql` | Versión vigente, clientes, `sales` y rechazos de pedidos |
 | `sql/daily_sales.sql`, `sql/top_customers.sql` | Se calculan desde `sales` |
 | `sql/daily_customer_metrics.sql` | Nuevo |
-| `acceptance/kiv_101.py`, `tasks.py` | Nuevo oráculo y su tarea `acceptance` |
+| `acceptance/harness.py`, `acceptance/kiv_101.py`, `tasks.py` | Nuevo oráculo (mecánica y escenarios) y su tarea `acceptance` |
 | `tests/` | Tests nuevos, por tema |
 | `docs/specs/KIV-101/mutants.py` | Nuevo: comprueba que los tests detectan roturas |
 | `docs/report.md` | Registro de cada tarea (regla 6) |
@@ -94,7 +94,13 @@ si algo falla.** Una excepción o un fichero que falta cuenta como fallo.
 **Verificación**
 - `uv run python tasks.py acceptance` termina con código 1 y lista lo que falla en las
   dos partes, sin romperse porque falten las salidas nuevas.
-- Las líneas esperadas coinciden con las de `explore.py`.
+- Imprime una línea `PASS <id>` o `FAIL <id>` por comprobación: 42 escenarios (`E1` a
+  `E42`) y 4 de la parte 2 (`inbox-exit-code`, `inbox-files`, `inbox-quality` e
+  `inbox-gross`). Es el formato que lee `gate.py`, y nunca sale con 2.
+- Ya pasan E40 e `inbox-exit-code`, que el pipeline actual cumple. Nada más.
+- `uv run pytest tests/test_acceptance.py -q`: con `explore.py` en lugar del pipeline,
+  leyendo los mismos ficheros, pasan las 46.
+- Las líneas esperadas coinciden con las de `spec.md` y las de `explore.py`.
 - Al alterar a mano una cifra esperada, ese escenario falla.
 - `git status` no muestra cambios en `data/inbox/` después de ejecutarlo.
 - El mecanismo de la fase 3 se prueba en los tres casos: `acceptance` no existe (hoy
@@ -208,7 +214,7 @@ En `kivora/refunds.py`:
 - Los tests de devolución parcial, importe neto y duplicidades de
   [Tests que pide el enunciado](#tests-que-pide-el-enunciado).
 - Día solo con devolución: neto negativo y última compra anterior (E8).
-- `acceptance`: pasan E1 a E15, E18, E21 y E24 a E38.
+- `acceptance`: pasan E1 a E15, E18, E21, E24 a E38 e `inbox-gross`.
 
 ### T9. Controles de calidad (R16, R17, R24)
 
@@ -219,13 +225,13 @@ intermedios.
 - **Cada control sabe fallar.** Un test por control altera la tabla final (por
   ejemplo, un neto incorrecto o una fila repetida) y espera `passed: false` con el
   número de registros.
-- `acceptance`: pasan E19, E22, E23 y E42.
+- `acceptance`: pasan E19, E22, E23, E39, E41, E42, `inbox-files` e `inbox-quality`.
 
 ### T10. Ejecución de extremo a extremo (R17, R20 a R23)
 
 **Verificación**
-- `uv run python tasks.py acceptance`: pasan E39, E40, E41, todos los demás y la parte 2
-  (`data/inbox/` completo), con código 0.
+- `uv run python tasks.py acceptance`: pasan los 42 escenarios y la parte 2
+  (`data/inbox/` completo), con código 0. No hay ninguno nuevo: el último pasa en T9.
 - Dos ejecuciones con distinto `PYTHONHASHSEED` dan ficheros idénticos.
 - Un inbox sin carpetas termina con 0 y ficheros solo con cabecera.
 - Los mismos datos reales, desplazados a diciembre, conservan las reglas de R4.
@@ -346,3 +352,12 @@ Cambios sobre el borrador (commit `919c03d`).
 | Las devoluciones se clasifican en Python | Resuelve una duda del borrador: se lee y se prueba mejor que en SQL | Propuesto por el agente, confirmado por el responsable |
 | T11 queda como script en `docs/specs/KIV-101/mutants.py` | Resuelve una duda del borrador: sustituye al de la fase 1, que dejará de funcionar | Responsable |
 | Riesgo nuevo: `acceptance` en rojo de T1 a T9 | Una señal de parada estricta podría bloquear el cierre de las tareas intermedias | Agente |
+
+Ajustes al empezar la fase 4, en el commit de T1.
+
+| Qué se cambió | Por qué | Quién lo propuso |
+| --- | --- | --- |
+| Formato `PASS <id>` / `FAIL <id>` en la verificación de T1 | `gate.py` lo lee para saber qué escenarios pasan | Decidido en la fase 3 |
+| E39, E41 y la parte 2 se anuncian en T8 y T9, y E40 e `inbox-exit-code` en T1, no en T10 | Pasan en cuanto existen las salidas que comparan. `cerrar-tarea` se detiene si pasa a verde algo no anunciado | Agente, aprobado por el responsable |
+| `acceptance/` tiene dos ficheros | Los escenarios se revisan junto a `spec.md`, sin mecánica en medio | Agente, aprobado por el responsable |
+| `explore.py` hace de pipeline en los tests del oráculo | `acceptance` nace en rojo: un inbox sintético mal escrito no se vería hasta T8 | Agente, aprobado por el responsable |

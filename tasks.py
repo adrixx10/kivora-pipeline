@@ -54,6 +54,11 @@ def check(_):
     return _module("kivora.check")
 
 
+def acceptance(_):
+    """Check the scenarios of the KIV-101 specification. Exits 0 only if all pass."""
+    return _module("acceptance.kiv_101")
+
+
 def reset(_):
     """Delete output/."""
     target = ROOT / "output"
@@ -99,6 +104,7 @@ TASKS = {
     "run": run,
     "test": test,
     "check": check,
+    "acceptance": acceptance,
     "reset": reset,
     "deliver": deliver,
 }

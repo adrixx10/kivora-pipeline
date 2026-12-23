@@ -237,6 +237,30 @@ En la revisión final del responsable se añadieron a `deny` las formas sin argu
 solo estaban con ` *`, aunque `guard.py` ya las bloqueaba: `git rebase` sin argumentos
 lo para la regla 5.
 
+### T1. Oráculo de aceptación
+
+- **Feedback:**
+  - Diseño: el responsable pidió ver la estructura de `acceptance` antes del código y la
+    aprobó sin cambios.
+  - Tests: `tests/test_acceptance.py` se escribió primero y falló porque no existía el
+    paquete. Con el código, la primera ejecución dio 103 en verde y 1 fallo. Las 46
+    comprobaciones pasaban con `explore.py` en lugar del pipeline.
+  - `acceptance` con el pipeline real: código 1, con 2 de 46 en verde.
+- **Cambios:**
+  - El fallo era del test: el pipeline falso que simula resultados no deterministas
+    escribía lo mismo en las dos ejecuciones de E41. Se corrigió el test, no el oráculo.
+  - `plan.md` anunciaba E39 a E41 y la parte 2 en T10. Se repartieron entre T1, T8 y T9,
+    que es cuando pueden pasar.
+- **Escenarios:** de 0 a 2 en verde, de 46 (nuevos: E40 e `inbox-exit-code`, que el
+  pipeline actual ya cumplía).
+- **Terminada porque:**
+  - `acceptance` sale con 1 y lista los fallos de las dos partes sin romperse. Antes de T1
+    salía con 2, y con la referencia sale con 0.
+  - Las cifras coinciden con `spec.md`, y los inboxes las producen con `explore.py`.
+  - Al cambiar a mano 10.00 por 11.00 en E25 fallaron dos tests. Otro test altera un
+    dígito de cada bloque de cifras y exige que el escenario falle.
+  - `data/inbox/` no tiene cambios.
+
 ## 4. Trazabilidad
 
 _Fase 4._

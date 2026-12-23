@@ -1,12 +1,14 @@
 # Estado del proyecto
 
-_Actualizado: 2026-12-22._
+_Actualizado: 2026-12-23._
 
 ## Fase actual
 
-Fase 3 (preparar al agente) terminada: falta exportar la sesión a
-`docs/sessions/phase-3.md` (opcional) y crear el tag `phase-3`, que lo pone el
-responsable. Si `git tag` ya lo muestra, la siguiente es la fase 4: implementar KIV-101.
+Fase 4 (implementar KIV-101), siguiendo el [plan](specs/KIV-101/plan.md). Hecha T1 de 13.
+La siguiente es **T2**: carga de devoluciones y ficheros ilegibles.
+
+`uv run python tasks.py acceptance`: 2 de 46 en verde (E40 e `inbox-exit-code`). Seguirá
+en rojo hasta T9; el plan dice qué pasa a verde en cada tarea.
 
 ## Cerrado
 
@@ -17,13 +19,15 @@ responsable. Si `git tag` ya lo muestra, la siguiente es la fase 4: implementar 
   - [Especificación](specs/KIV-101/spec.md): 24 requisitos y 42 escenarios. Sus cifras
     se comprueban con `uv run python docs/specs/KIV-101/explore.py`.
   - [Plan](specs/KIV-101/plan.md) revisado: 13 tareas. Tag `phase-2`.
-- **Fase 3:**
+- **Fase 3:** tag `phase-3`.
   - Permisos en `.claude/settings.json`.
   - Hooks `guard.py` (protecciones) y `gate.py` (señal de parada).
   - Skill `cerrar-tarea`.
   - Pruebas en `tests/test_agent_hooks.py`.
   - Justificación, tabla de protecciones y pruebas en vivo en
     [`report.md`](report.md#2-configuración-del-agente).
+- **Fase 4, en curso:**
+  - T1: oráculo `acceptance` (`acceptance/`) y sus pruebas (`tests/test_acceptance.py`).
 
 El código del pipeline sigue como al principio: los defectos de `analysis.md` no están
 corregidos. Con los días 1 a 7, varios que eran latentes ya afectan a las cifras. Se
@@ -50,10 +54,7 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **Fase 4:** seguir el plan.
-   - T1 (`acceptance`) es el primer commit, y tiene que imprimir `PASS <id>` o
-     `FAIL <id>` por comprobación: `gate.py` lee ese formato. Hay que añadirlo a la
-     verificación de T1 en `plan.md`.
+1. **Fase 4:** seguir el plan, desde T2.
    - Cada tarea se cierra con `/cerrar-tarea Tn`.
 2. **Antes de poner KIV-101 en marcha:** avisar a Dirección Comercial de que cambian las
    cifras de `daily_sales` y `top_customers`.
