@@ -303,6 +303,31 @@ def test_regressions_only_counts_what_was_green():
     assert gate.regressions(snapshot, tests, acceptance) == ["acceptance E2"]
 
 
+def test_regressions_when_a_test_disappears():
+    snapshot = {"tests_passed": ["t::a", "t::b"], "scenarios_passed": []}
+    absent = {"status": "absent", "passed": set(), "failed": set()}
+    found = gate.regressions(snapshot, {"passed": {"t::a", "t::nuevo"}, "failed": set()}, absent)
+    assert found == ["test t::b (ya no se ejecuta)"]
+
+
+def test_regressions_when_no_test_runs_is_one_line():
+    snapshot = {"tests_passed": [f"t::{n}" for n in range(200)], "scenarios_passed": []}
+    absent = {"status": "absent", "passed": set(), "failed": set()}
+    found = gate.regressions(snapshot, {"passed": set(), "failed": {"::tests.test_x"}}, absent)
+    assert found == ["no se ha ejecutado ningún test de la foto; antes pasaban 200"]
+
+
+def test_run_tests_continues_when_a_file_cannot_be_imported(tmp_path, monkeypatch):
+    """Con el pytest de verdad: un fichero roto no impide comprobar los demás."""
+    monkeypatch.delenv("KIVORA_TEST_CMD", raising=False)
+    (tmp_path / "test_good.py").write_text("def test_a():\n    pass\n", encoding="utf-8")
+    (tmp_path / "test_new.py").write_text("import no_existe\n", encoding="utf-8")
+    result = gate.run_tests(str(tmp_path))
+    assert result["passed"] == {"test_good::test_a"}
+    assert len(result["failed"]) == 1 and "test_new" in next(iter(result["failed"]))
+    assert not result["ok"]
+
+
 def test_regressions_when_acceptance_disappears():
     snapshot = {"tests_passed": [], "scenarios_passed": ["E1"]}
     acceptance = {"status": "absent", "passed": set(), "failed": set()}
@@ -406,6 +431,18 @@ def test_stop_allows_a_new_red_test(repo, stop):
     code, out, _ = stop()
     assert code == 0
     assert "Sin retrocesos" in json.loads(out)["systemMessage"]
+
+
+def test_commit_and_stop_block_when_a_green_test_disappears(repo, stop):
+    repo.edit_code()
+    repo.tests(passed=["a", "b"])
+    repo.commit()
+    repo.edit_code()
+    repo.tests(passed=["a"])
+    assert gate.commit_gate(str(repo.path)) == 2
+    code, _, err = stop()
+    assert code == 2
+    assert "t::b (ya no se ejecuta)" in err
 
 
 def test_stop_blocks_regressions_three_times_then_warns(repo, stop):

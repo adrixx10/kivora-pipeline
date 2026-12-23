@@ -13,8 +13,11 @@ Un solo script para tres eventos de Claude Code (el JSON llega por stdin):
   estaba en verde (un test o un escenario) falla ahora. Tras tres bloqueos seguidos
   deja parar y avisa al responsable.
 
-Sin foto o sin acceptance (tasks.py responde con 2), compara lo que haya y nunca
-bloquea por lo que falta. acceptance tiene que imprimir una línea `PASS <id>` o
+Un test o un escenario de la foto que ya no se ejecuta cuenta como retroceso, igual que
+si fallara: no se sabe si sigue en verde.
+
+Sin foto, o si acceptance no existía en la foto (tasks.py responde con 2), compara lo
+que haya y no bloquea por lo que falta. acceptance tiene que imprimir una línea `PASS <id>` o
 `FAIL <id>` por comprobación.
 
 KIVORA_TEST_CMD y KIVORA_ACCEPTANCE_CMD (lista JSON o texto) sustituyen a pytest y a
@@ -75,10 +78,15 @@ def parse_junit(path):
 
 
 def regressions(snapshot, tests, acceptance):
-    """Lo que estaba en verde en la foto y ahora falla. Sin foto, nada."""
+    """Lo que estaba en verde en la foto y ahora falla o ya no se ejecuta. Sin foto, nada."""
     if not snapshot:
         return []
-    found = [f"test {t}" for t in sorted(set(snapshot.get("tests_passed", [])) & tests["failed"])]
+    green, ran = set(snapshot.get("tests_passed", [])), tests["passed"] | tests["failed"]
+    if green and not green & ran:
+        found = [f"no se ha ejecutado ningún test de la foto; antes pasaban {len(green)}"]
+    else:
+        found = [f"test {t}" for t in sorted(green & tests["failed"])]
+        found += [f"test {t} (ya no se ejecuta)" for t in sorted(green - ran)]
     before = set(snapshot.get("scenarios_passed", []))
     if before and acceptance["status"] in ("absent", "broken") and not acceptance["passed"]:
         found.append(f"acceptance ya no da resultados ({acceptance['status']}); antes pasaban {len(before)}")
@@ -118,7 +126,9 @@ def _env():
 def run_tests(root):
     with tempfile.TemporaryDirectory() as tmp:
         junit = Path(tmp) / "junit.xml"
-        cmd = _command("KIVORA_TEST_CMD", [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider"])
+        # Sin --continue-on-collection-errors, un fichero que no se importa deja sin ejecutar los demás.
+        cmd = _command("KIVORA_TEST_CMD", [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+                                           "--continue-on-collection-errors"])
         proc = subprocess.run(cmd + [f"--junitxml={junit}"], cwd=root, env=_env(),
                               capture_output=True, text=True, encoding="utf-8", errors="replace")
         passed, failed = parse_junit(junit)

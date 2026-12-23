@@ -237,6 +237,20 @@ En la revisión final del responsable se añadieron a `deny` las formas sin argu
 solo estaban con ` *`, aunque `guard.py` ya las bloqueaba: `git rebase` sin argumentos
 lo para la regla 5.
 
+**Ajuste durante la fase 4 (2026-12-23), detectado por el responsable.**
+- **Feedback:** con los tests de T3 escritos y sin `kivora/values.py`, el Stop dijo "Sin
+  retrocesos: tests 0/1". Un fichero que no se puede importar detiene pytest antes de
+  ejecutar nada, y la foto solo se comparaba con los tests que fallaban. No se había
+  comprobado ningún test y el mensaje parecía bueno.
+- **Cambios en `gate.py`:**
+  - pytest se lanza con `--continue-on-collection-errors`: el fichero roto cuenta como un
+    fallo y los demás se ejecutan.
+  - Un test de la foto que ya no se ejecuta (borrado, renombrado, saltado o sin importar)
+    es un retroceso. Con los escenarios de `acceptance` ya era así.
+- **Tests:** cuatro nuevos, que fallaban con el código anterior. Uno lanza el pytest de
+  verdad con un fichero que no se puede importar.
+- **Consecuencia:** borrar o renombrar un test también bloquea el commit y el Stop.
+
 ### T1. Oráculo de aceptación
 
 - **Feedback:**
