@@ -26,8 +26,8 @@ numeración de requisitos (R) y escenarios (E) continúa la suya.
   `refund_amount`. Se decide en cada devolución por sus campos, nunca por la fecha ni por el
   fichero, que puede mezclar los dos. Después se aplican las mismas reglas (R3, R4 y R6 a
   R9).
-- **R26. Los dos campos a la vez.** Un campo a `null` cuenta como ausente. Si los dos traen
-  valor:
+- **R26. Los dos campos a la vez.** Un campo a `null` o vacío (`""`) no trae valor: cuenta
+  como ausente. Si los dos traen valor:
   - si representan el mismo número (`4` y `4.00`) o son el mismo texto, se usa
     `refund_amount`;
   - si no, la devolución se rechaza con `amount_conflict`.
@@ -219,6 +219,18 @@ después `amount` 1.00. Ganan las últimas: 7.00 y 1.00.
 2026-12-16,C1,ES,0,0.00,8.00,-8.00,2,2026-12-15
 ```
 
+**E54. Un importe vacío** (R26, R28). Igual que E51, con `""` en lugar de `null`. R1 trae
+`amount` vacío y `refund_amount` 4.00; R2, `amount` 3.00 y `refund_amount` vacío. Las dos se
+aceptan. R3 trae los dos vacíos: se rechaza, pero no le falta ningún campo.
+
+```text
+2026-12-16,C1,ES,0,0.00,7.00,-7.00,2,2026-12-15
+```
+
+```text
+refunds,R3,invalid_amount,2026-12-16,,EUR
+```
+
 ### Sin regresiones
 
 Los 42 escenarios de KIV-101 siguen en verde con las mismas cifras. Solo cambia la lista de
@@ -240,7 +252,8 @@ Los códigos D1 a D5 son los del [análisis de impacto](impact.md), no los de KI
 
 ### Detalles concretados al escribirla
 
-Propuestos por el agente y aprobados por el responsable.
+Q1 a Q4, propuestos por el agente y aprobados por el responsable. Q5, decidido por el
+responsable al revisar el plan.
 
 | Código | Pregunta | Decisión | Motivo |
 | --- | --- | --- | --- |
@@ -248,6 +261,7 @@ Propuestos por el agente y aprobados por el responsable.
 | Q2 | ¿En qué orden va `amount_conflict`? | Antes de `invalid_amount` | Si se contradicen, no se sabe qué importe habría que validar |
 | Q3 | ¿El control cuenta copias o devoluciones únicas? | Cada devolución recibida | Vigila el formato de lo que llega: una copia antigua mal formada también es un aviso |
 | Q4 | ¿Es obligatorio `reason`? | No | El formato antiguo no lo trae y no se usa |
+| Q5 | ¿Un importe vacío (`""`) cuenta como valor? | No: cuenta como ausente al elegir el importe, igual que `null` (E54). Para el control de R28, el campo sí ha llegado | Un campo vacío no trae valor |
 
 ### Consecuencias
 
@@ -282,5 +296,5 @@ y su ticket) no se reescriben.
 
 Las de E43 a E47 salen de las funciones de `docs/specs/KIV-101/explore.py`, que no usan el
 pipeline, con R25 aplicada en memoria. Ese cálculo aún no está en el repositorio: el plan
-incluirá un script que reproduzca E43 a E53. Los resultados de E48 a E53 se han obtenido a
+incluirá un script que reproduzca E43 a E54. Los resultados de E48 a E54 se han obtenido a
 mano a partir de las reglas.
