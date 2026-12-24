@@ -603,6 +603,25 @@ lo para la regla 5.
 - **Terminada porque:** nacen en verde solo los dos previstos, los 46 de KIV-101 no retroceden y
   pasan los 657 tests. `acceptance` completa tarda unos 12 segundos; el hook admite 300.
 
+### KIV-102 T5. Leer los dos formatos
+
+- **Feedback:**
+  - Los 37 tests nuevos se enseñaron antes del código. Fallaban 27. Los otros 10 ya pasaban,
+    porque les basta con leer `amount` o no traen ningún importe: solo protegen de retrocesos.
+  - Con el código pasaron todos a la primera. El resultado se enseñó antes del commit.
+- **Cambios:**
+  - `kivora/ingest.py` carga también `refund_amount`, tal como llega.
+  - `kivora/refunds.py` usa `refund_amount` si trae valor y, si no, `amount`. Ni `null` ni `""`
+    son un valor.
+  - En `tests/test_end_to_end.py`, los días 1 a 7 reescritos al formato nuevo, enteros o
+    mezclados con el antiguo, dan los cinco ficheros idénticos.
+- **Escenarios:** de 48 a 57 en verde, de 58 (nuevos: E43, E44, E45, E47, E48, E51, E52, E53 y
+  E54, los que anunciaba el plan). Queda E50, de T6.
+- **Terminada porque:** pasan los 694 tests, las cifras de los días 1 a 10 son las de E43
+  (1576.04 devueltos, 41 devoluciones aceptadas y 5 rechazadas) y siguen detectándose las 26
+  roturas de KIV-101. Hasta T6, si los dos importes se contradicen gana `refund_amount` sin
+  avisar; ningún dato recibido tiene ese caso.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y

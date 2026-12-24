@@ -128,6 +128,23 @@ def test_refund_amount_keeps_its_original_text(inbox, load, original, stored):
         (stored, "null" if stored is None else "text")]
 
 
+@pytest.mark.parametrize("fields, stored", [
+    ('"refund_amount": 36.40', (None, "36.40")),
+    ('"refund_amount": null', (None, None)),
+    ('"refund_amount": ""', (None, "")),
+    ('"amount": 4.0, "refund_amount": 5', ("4.0", "5")),
+    ('"amount": null, "refund_amount": 36.40, "reason": null', (None, "36.40")),
+    ('"refund_amount": 36.40, "reason": {"nota": [1, "x"]}', (None, "36.40")),
+], ids=["nuevo", "null", "vacio", "los-dos", "antiguo-null", "reason-objeto"])
+def test_both_amount_fields_keep_their_original_text(inbox, load, fields, stored):
+    """KIV-102, R25: la carga no elige entre los dos campos ni los convierte."""
+    replace_file(inbox, "refunds.json", REFUNDS.replace('"amount": 4.0', fields).encode("utf-8"))
+    query = load()
+    assert query("SELECT amount, refund_amount FROM raw_refunds "
+                 "WHERE _day = '2026-12-16' ORDER BY _row") == [stored, ("5.0", None)]
+    assert query("SELECT * FROM unreadable_files") == []
+
+
 def test_refund_without_a_field_is_loaded_as_null(inbox, load):
     """Falla el registro, no el fichero: lo rechazará R15 y el resto cuenta."""
     refunds = json.loads(REFUNDS)

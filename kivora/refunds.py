@@ -1,4 +1,5 @@
-"""Decide which refunds count (docs/specs/KIV-101/spec.md, R6 to R9, R13 and R15).
+"""Decide which refunds count (docs/specs/KIV-101/spec.md, R6 to R9, R13 and R15;
+KIV-102/spec.md, R25 and R26).
 
 Runs after sql/staging.sql. The accepted ones go to `accepted_refunds`; every other one is
 added to `rejected`, with the first reason of R15 that applies.
@@ -11,11 +12,16 @@ from kivora.values import instant, madrid_day, parse_amount, show_amount, to_cen
 
 
 def _last_copies(conn):
-    """The refunds without id, and the last copy received of each of the others."""
+    """The refunds without id, and the last copy received of each of the others.
+
+    Each one with a single amount, from the field that brings a value (KIV-102, R25 and R26).
+    """
     without_id, last = [], {}
-    for refund_id, *fields in conn.execute(
-            "SELECT refund_id, order_id, refunded_at, amount, currency, _day "
+    for refund_id, order_id, refunded_at, amount, refund_amount, currency, day in conn.execute(
+            "SELECT refund_id, order_id, refunded_at, amount, refund_amount, currency, _day "
             "FROM raw_refunds ORDER BY _day, _row"):
+        # They are texts: null and "" are not a value, but "0" is.
+        fields = (order_id, refunded_at, refund_amount or amount, currency, day)
         if refund_id:
             last[refund_id] = (refund_id, *fields)
         else:

@@ -139,6 +139,28 @@ def test_the_same_data_in_december_follow_winter_time(tmp_path, original):
     assert result[TOP] == original[TOP]
 
 
+# --- Los mismos datos con el otro formato de devoluciones (KIV-102, R25) ---------------------
+
+def in_new_format(row):
+    """`amount` pasa a `refund_amount`, y aparece `reason`."""
+    renamed = {"refund_amount" if field == "amount" else field: value
+               for field, value in row.items()}
+    return {**renamed, "reason": "talla incorrecta"}
+
+
+@pytest.mark.parametrize("step", [1, 2], ids=["todas", "una-de-cada-dos"])
+def test_the_format_of_the_refunds_does_not_change_the_result(tmp_path, original, step):
+    """Los cinco ficheros, idénticos. Con `step` 2, cada fichero mezcla los dos formatos."""
+    records = {(day, source): [in_new_format(row) if source == "refunds" and n % step == 0 else row
+                               for n, row in enumerate(batch)]
+               for (day, source), batch in read_week().items()}
+    changed = [row for (_, source), batch in records.items() if source == "refunds"
+               for row in batch if "refund_amount" in row]
+    assert changed and all("amount" not in row for row in changed)
+    write_week(tmp_path / "inbox", records)
+    assert execute(tmp_path / "inbox", tmp_path / "out") == original
+
+
 # --- Los mismos datos con otros identificadores ---------------------------------------------
 
 ID_FIELDS = {"order_id": "orders", "customer_id": "customers", "payment_id": "payments",

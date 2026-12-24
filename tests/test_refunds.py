@@ -286,7 +286,105 @@ def test_limit_is_exact(classify):
     assert result.accepted == {"R1": 10, "R2": 20}
 
 
+# --- Los dos formatos (KIV-102: R6, R14, R25 a R27) ------------------------------------------
+
+def received(refund_id="R1", at=TEN, folder="2026-12-16", order_id="K1", currency="EUR", **fields):
+    """Una devolución que solo trae los importes y el `reason` que se indiquen."""
+    return folder, {"refund_id": refund_id, "order_id": order_id, "refunded_at": at,
+                    "currency": currency, **fields}
+
+
+@pytest.mark.parametrize("extra", [
+    {}, {"reason": None}, {"reason": "talla incorrecta"}, {"reason": 7}, {"reason": {"a": [1]}},
+], ids=["sin-reason", "null", "texto", "numero", "objeto"])
+def test_new_format_is_accepted_whatever_the_reason(classify, extra):
+    result = classify([received(refund_amount=7.33, currency="GBP", **extra)],
+                      [order("K1", "57.33", currency="GBP")])
+    assert result.query("SELECT refund_id, amount, currency, refund_cents "
+                        "FROM accepted_refunds") == [("R1", "7.33", "GBP", 858)]
+    assert result.rejected == []
+
+
+@pytest.mark.parametrize("first, second", [("amount", "refund_amount"),
+                                           ("refund_amount", "amount")])
+def test_one_file_can_mix_both_formats(classify, first, second):
+    result = classify([received("R1", **{first: 2}), received("R2", **{second: 3})])
+    assert result.accepted == {"R1": 200, "R2": 300}
+    assert result.rejected == []
+
+
+@pytest.mark.parametrize("empty", [None, ""], ids=["null", "vacio"])
+@pytest.mark.parametrize("used, other", [("amount", "refund_amount"),
+                                         ("refund_amount", "amount")])
+def test_a_field_without_a_value_does_not_count(classify, used, other, empty):
+    result = classify([received(**{used: 4, other: empty})])
+    assert result.accepted == {"R1": 400}
+    assert result.rejected == []
+
+
+@pytest.mark.parametrize("amounts", [
+    {"refund_amount": None}, {"refund_amount": ""}, {"amount": None, "refund_amount": None},
+    {"amount": "", "refund_amount": ""}, {"amount": None, "refund_amount": ""}, {},
+], ids=["null", "vacio", "dos-null", "dos-vacios", "null-y-vacio", "ninguno"])
+def test_without_any_value_the_amount_is_invalid(classify, amounts):
+    result = classify([received(**amounts)])
+    assert result.accepted == {}
+    assert result.rejected == ["refunds,R1,invalid_amount,2026-12-16,,EUR"]
+
+
+@pytest.mark.parametrize("amount, shown", [(0, "0"), (-5, "-5"), ("cinco", "cinco")])
+def test_impossible_new_amount_is_shown_as_it_came(classify, amount, shown):
+    result = classify([received(refund_amount=amount)])
+    assert result.accepted == {}
+    assert result.rejected == [f"refunds,R1,invalid_amount,2026-12-16,{shown},EUR"]
+
+
+def test_rejected_new_refund_shows_its_amount_and_not_the_reason_of_the_shop(classify):
+    result = classify([received(order_id="K9", refund_amount=5, reason="talla incorrecta")])
+    assert result.rejected == ["refunds,R1,order_not_found,2026-12-16,5.00,EUR"]
+
+
+@pytest.mark.parametrize("first, second", [("amount", "refund_amount"),
+                                           ("refund_amount", "amount")])
+def test_both_formats_share_the_limit_of_the_order(classify, first, second):
+    result = classify([received("R1", TEN, **{first: 6}), received("R2", ELEVEN, **{second: 5}),
+                       received("R3", TWELVE, **{first: 4})])
+    assert result.accepted == {"R1": 600, "R3": 400}
+    assert result.rejected == ["refunds,R2,exceeds_order_amount,2026-12-16,5.00,EUR"]
+
+
+@pytest.mark.parametrize("folder", ["2026-12-16", "2026-12-17"], ids=["misma-carpeta", "otro-dia"])
+@pytest.mark.parametrize("first, last", [("amount", "refund_amount"),
+                                         ("refund_amount", "amount")])
+def test_last_copy_is_used_whatever_its_format(classify, first, last, folder):
+    """El orden de llegada decide, no el formato (D5)."""
+    result = classify([received(**{first: 5}), received(folder=folder, **{last: 7})])
+    assert result.accepted == {"R1": 700}
+    assert result.rejected == []
+
+
+def test_last_copy_in_the_new_format_is_used_even_if_it_is_impossible(classify):
+    """P16: no se vuelve a la copia anterior, aunque sea del otro formato."""
+    result = classify([received(amount=4), received(folder="2026-12-17", refund_amount=-4)])
+    assert result.accepted == {}
+    assert result.rejected == ["refunds,R1,invalid_amount,2026-12-17,-4,EUR"]
+
+
 # --- Con el pipeline y los datos reales ---------------------------------------------------
+
+def test_real_data_with_both_formats(tmp_path):
+    """Días 1 a 10: 46 devoluciones únicas, 41 aceptadas (1576.04 EUR, E43) y 5 rechazadas."""
+    for n in range(1, 11):
+        day = f"2026-09-{n:02}"
+        shutil.copytree(ROOT / "data" / "inbox" / day, tmp_path / "inbox" / day)
+    run(tmp_path / "inbox", REFERENCE, tmp_path / "out")
+    with closing(sqlite3.connect(tmp_path / "out" / "warehouse.db")) as conn:
+        result = Result(conn)
+        assert result.query("SELECT COUNT(DISTINCT refund_id) FROM raw_refunds") == [(46,)]
+        assert len(result.accepted) == 41
+        assert sum(result.accepted.values()) == 157604
+        assert len(result.rejected) == 5
+
 
 def test_real_data_first_week(tmp_path):
     """Días 1 a 7: 31 devoluciones únicas, 28 aceptadas (1264.19 EUR, E18) y 3 rechazadas."""

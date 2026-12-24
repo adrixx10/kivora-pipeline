@@ -10,7 +10,8 @@ SOURCES = {
                "currency", "total_amount"],
     "customers": ["customer_id", "name", "country", "signup_date"],
     "payments": ["payment_id", "order_id", "paid_at", "method", "status", "amount"],
-    "refunds": ["refund_id", "order_id", "refunded_at", "amount", "currency"],
+    # The amount comes in one of two fields (KIV-102, R25): refunds.py chooses.
+    "refunds": ["refund_id", "order_id", "refunded_at", "amount", "refund_amount", "currency"],
 }
 FILES = {"orders": "orders.csv", "customers": "customers.csv", "payments": "payments.csv",
          "refunds": "refunds.json"}
