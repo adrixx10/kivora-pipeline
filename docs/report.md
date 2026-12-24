@@ -641,6 +641,16 @@ lo para la regla 5.
   días 1 a 10 no cambian respecto a T5 y siguen detectándose las 26 roturas de KIV-101. Ningún
   dato recibido trae dos importes: el motivo solo se ha probado con datos sintéticos.
 
+### KIV-102 T7. Comprobar que los tests detectan roturas
+
+- **Feedback:** 11 de 11 roturas detectadas a la primera, cada una por el test que tiene
+  asignado. No ha hecho falta ningún test nuevo.
+- **Cambios:** `docs/specs/KIV-102/mutants.py`, con las roturas de la tabla del plan. Reutiliza
+  la mecánica del de KIV-101, que no cambia.
+- **Escenarios:** 58 de 58 en verde, sin cambios.
+- **Terminada porque:** el script termina con 0, el de KIV-101 sigue en 26 de 26 sin ajustar
+  ninguna búsqueda y pasan los 737 tests.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
