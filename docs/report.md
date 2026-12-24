@@ -546,6 +546,24 @@ lo para la regla 5.
 - **Terminada porque:** `tests/test_agent_hooks.py` pasa (122) y T1 se ha cerrado con el
   propio skill, que encontró su sección en el plan de KIV-102.
 
+### KIV-102 T2. Script que reproduce E43 a E54
+
+- **Feedback:**
+  - Los escenarios sintéticos (E48 a E54) se habían deducido a mano y ningún script los había
+    comprobado. El responsable pidió hacerlo antes de escribir código, y parar si alguno no
+    coincidía.
+  - Se comparó la salida con `spec.md` línea a línea. La primera vez, E43 y E47 salieron como
+    diferentes. Era un fallo del comparador, que no quitaba las comillas invertidas de las
+    tablas; las cifras eran iguales. Corregido eso, coinciden los 12.
+- **Cambios:**
+  - `docs/specs/KIV-102/explore.py`. Toma de una copia propia del script de KIV-101 las reglas
+    que no cambian y añade las nuevas. No usa `kivora/` ni `sql/`.
+  - La nota de `spec.md` sobre el origen de las cifras cita el script. Ninguna cifra cambia.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo: los de
+  KIV-102 entran en `acceptance` en T4.
+- **Terminada porque:** los bloques y tablas de E43 a E54 coinciden con `spec.md`, y el script
+  de KIV-101 no se ha tocado.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y

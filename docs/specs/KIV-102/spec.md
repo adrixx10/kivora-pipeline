@@ -294,7 +294,6 @@ y su ticket) no se reescriben.
 
 ## Origen de las cifras
 
-Las de E43 a E47 salen de las funciones de `docs/specs/KIV-101/explore.py`, que no usan el
-pipeline, con R25 aplicada en memoria. Ese cálculo aún no está en el repositorio: el plan
-incluirá un script que reproduzca E43 a E54. Los resultados de E48 a E54 se han obtenido a
-mano a partir de las reglas.
+`uv run python docs/specs/KIV-102/explore.py` reproduce E43 a E54 sin usar el pipeline. Los
+resultados de E48 a E54 se dedujeron primero a mano a partir de las reglas; el script, escrito
+después, da los mismos.
