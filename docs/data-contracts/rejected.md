@@ -4,7 +4,8 @@
 - **Responsable:** equipo de datos.
 - **Fichero:** `output/rejected.csv`.
 - **Origen:** [KIV-101](../tickets/KIV-101.md). Las reglas completas están en su
-  [especificación](../specs/KIV-101/spec.md).
+  [especificación](../specs/KIV-101/spec.md). [KIV-102](../specs/KIV-102/spec.md) añade
+  `amount_conflict`.
 
 ## Grano
 
@@ -35,15 +36,19 @@ Cada registro tiene un solo motivo: el primero que se cumpla.
 | ---: | --- | --- | --- |
 | 1 | `missing_id` | ambos | No trae identificador |
 | 2 | `invalid_date` | ambos | Falta una fecha necesaria o no se puede leer |
-| 3 | `invalid_amount` | ambos | Importe vacío, ilegible, negativo o desmesurado. En `refunds`, también cero |
-| 4 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
-| 5 | `order_not_found` | `refunds` | El pedido no existe |
-| 6 | `order_rejected` | `refunds` | El pedido fue rechazado |
-| 7 | `order_cancelled` | `refunds` | El pedido está cancelado |
-| 8 | `order_not_paid` | `refunds` | El pedido no está cobrado |
-| 9 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
-| 10 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
-| 11 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
+| 3 | `amount_conflict` | `refunds` | Trae dos importes distintos, en `amount` y en `refund_amount` |
+| 4 | `invalid_amount` | ambos | Importe vacío, ilegible, negativo o desmesurado. En `refunds`, también cero |
+| 5 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
+| 6 | `order_not_found` | `refunds` | El pedido no existe |
+| 7 | `order_rejected` | `refunds` | El pedido fue rechazado |
+| 8 | `order_cancelled` | `refunds` | El pedido está cancelado |
+| 9 | `order_not_paid` | `refunds` | El pedido no está cobrado |
+| 10 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
+| 11 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
+| 12 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
+
+Con `amount_conflict`, la columna `amount` muestra `refund_amount`. Como va antes que los
+motivos del pedido, una devolución con ese motivo puede tener además un pedido que no existe.
 
 ## Garantías
 

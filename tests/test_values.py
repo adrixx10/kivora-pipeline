@@ -97,6 +97,28 @@ def test_amount_is_shown_with_two_decimals_or_as_it_came(text, allow_zero, shown
     assert values.show_amount(text, allow_zero=allow_zero) == shown
 
 
+# --- Dos importes de la misma devolución (KIV-102: R26, Q1) ------------------------------
+
+@pytest.mark.parametrize("first, second", [
+    ("4", "4"), ("4", "4.00"), ("1e2", "100"), ("0", "0.00"),
+    ("-5", "-5.0"),  # imposibles, pero no se contradicen
+    ("abc", "abc"), ("NaN", "NaN"), ("sNaN", "sNaN"), ("1e999999", "1e999999"),
+])
+def test_same_amount_even_if_written_differently(first, second):
+    assert values.same_amount(first, second) is True
+    assert values.same_amount(second, first) is True
+
+
+@pytest.mark.parametrize("first, second", [
+    ("4", "5"), ("4.00", "4.001"), ("5", "-5"), ("4", "abc"), ("abc", "ABC"),
+    ("0.1234567890123456789", "0.1234567890123456788"),  # como float serían iguales
+    ("4", "NaN"), ("4", "sNaN"), ("4", "Infinity"), ("4", "1e999999"),
+])
+def test_different_amounts_are_not_the_same(first, second):
+    assert values.same_amount(first, second) is False
+    assert values.same_amount(second, first) is False
+
+
 # --- Conversión a céntimos de euro (R3) ------------------------------------------------
 
 @pytest.mark.parametrize("amount, rate, cents", [

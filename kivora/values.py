@@ -52,6 +52,17 @@ def show_amount(text, *, allow_zero):
     return (text or "") if amount is None else f"{amount:.2f}"
 
 
+def same_amount(first, second):
+    """The same number, even if written differently, or the same text (KIV-102, R26)."""
+    if first == second:
+        return True
+    try:
+        first, second = Decimal(first), Decimal(second)
+    except InvalidOperation:
+        return False
+    return first.is_finite() and second.is_finite() and first == second
+
+
 def to_cents(amount, rate):
     """EUR cents of an amount, rounded half up. None without a rate or a valid amount."""
     amount = parse_amount(amount, allow_zero=True)

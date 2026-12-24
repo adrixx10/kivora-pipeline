@@ -267,6 +267,10 @@ responsable al revisar el plan.
 
 - **Una devolución con `amount_conflict` no se resta,** aunque el dinero haya salido. Como en
   KIV-101, el neto puede no coincidir con caja y se ve en `rejected.csv`.
+- **Un conflicto de importes se muestra aunque el pedido no exista** (Q2). Cada devolución
+  tiene un solo motivo, y `amount_conflict` va antes que los del pedido: sale ese y no
+  `order_not_found`, `order_cancelled` ni los demás. Al corregir el importe puede aparecer el
+  otro.
 - **Una copia antigua reenviada más tarde sustituye a la nueva** (D5).
 - **El control avisa, pero no corrige ni detiene.** `tasks.py check` lo muestra como aviso;
   en la ejecución de Plataforma hay que mirar `quality_report.json`.

@@ -8,20 +8,23 @@ added to `rejected`, with the first reason of R15 that applies.
 from collections import defaultdict
 from decimal import Decimal
 
-from kivora.values import instant, madrid_day, parse_amount, show_amount, to_cents
+from kivora.values import (instant, madrid_day, parse_amount, same_amount, show_amount,
+                           to_cents)
 
 
 def _last_copies(conn):
     """The refunds without id, and the last copy received of each of the others.
 
-    Each one with a single amount, from the field that brings a value (KIV-102, R25 and R26).
+    Each one with a single amount, from the field that brings a value, and whether both
+    fields bring one and they differ (KIV-102, R25 and R26).
     """
     without_id, last = [], {}
     for refund_id, order_id, refunded_at, amount, refund_amount, currency, day in conn.execute(
             "SELECT refund_id, order_id, refunded_at, amount, refund_amount, currency, _day "
             "FROM raw_refunds ORDER BY _day, _row"):
         # They are texts: null and "" are not a value, but "0" is.
-        fields = (order_id, refunded_at, refund_amount or amount, currency, day)
+        conflict = bool(amount and refund_amount) and not same_amount(amount, refund_amount)
+        fields = (order_id, refunded_at, refund_amount or amount, currency, day, conflict)
         if refund_id:
             last[refund_id] = (refund_id, *fields)
         else:
@@ -31,11 +34,13 @@ def _last_copies(conn):
 
 def _problem(refund, sales, not_sales, rates):
     """First reason to reject a refund by itself, without looking at the other ones."""
-    refund_id, order_id, refunded_at, amount, currency, _ = refund
+    refund_id, order_id, refunded_at, amount, currency, _, conflict = refund
     if not refund_id:
         return "missing_id"
     if instant(refunded_at) is None:
         return "invalid_date"
+    if conflict:
+        return "amount_conflict"
     if parse_amount(amount, allow_zero=False) is None:
         return "invalid_amount"
     if currency not in rates:
@@ -70,7 +75,7 @@ def classify(conn):
     # the order: rounding each one to EUR could add up to more than the order.
     accepted, used = [], defaultdict(Decimal)
     for refund in sorted(candidates, key=lambda r: (instant(r[2]), r[0])):
-        refund_id, order_id, refunded_at, amount, currency, _ = refund
+        refund_id, order_id, refunded_at, amount, currency, _, _ = refund
         customer_id, _, order_amount, _ = sales[order_id]
         value = parse_amount(amount, allow_zero=False)
         if used[order_id] + value > Decimal(order_amount):
@@ -89,5 +94,5 @@ def classify(conn):
         "INSERT INTO rejected (source, record_id, reason, day, amount, currency) "
         "VALUES ('refunds', ?, ?, ?, ?, ?)",
         [(refund_id, reason, day, show_amount(amount, allow_zero=False), currency or "")
-         for (refund_id, _, _, amount, currency, day), reason in rejected])
+         for (refund_id, _, _, amount, currency, day, _), reason in rejected])
     conn.commit()

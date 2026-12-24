@@ -370,6 +370,72 @@ def test_last_copy_in_the_new_format_is_used_even_if_it_is_impossible(classify):
     assert result.rejected == ["refunds,R1,invalid_amount,2026-12-17,-4,EUR"]
 
 
+# --- Dos importes en la misma devolución (KIV-102: R14, R15 y R26) ---------------------------
+
+@pytest.mark.parametrize("old, new, shown", [
+    (4, 5, "5.00"), (5, 4, "4.00"), (4, 4.01, "4.01"),
+    (4, "abc", "abc"), ("abc", 4, "4.00"), (4, -5, "-5"), (4, 0, "0"),
+    (4, "1e999999", "1e999999"),  # desmesurado: se rechaza y no detiene el pipeline (R20)
+])
+def test_different_amounts_are_a_conflict_and_the_new_one_is_shown(classify, old, new, shown):
+    result = classify([received(amount=old, refund_amount=new)])
+    assert result.accepted == {}
+    assert result.rejected == [f"refunds,R1,amount_conflict,2026-12-16,{shown},EUR"]
+
+
+@pytest.mark.parametrize("old, new", [(4, 4.00), ("4", 4), (4, "4.00")])
+def test_equal_amounts_count_once(classify, old, new):
+    result = classify([received(amount=old, refund_amount=new)])
+    assert result.accepted == {"R1": 400}
+    assert result.rejected == []
+
+
+@pytest.mark.parametrize("old, new, shown", [
+    (-5, -5.0, "-5.0"), ("abc", "abc", "abc"), (0, 0.0, "0.0"),
+    ("1e999999", "1e999999", "1e999999")])
+def test_equal_but_impossible_amounts_are_invalid_and_not_a_conflict(classify, old, new, shown):
+    result = classify([received(amount=old, refund_amount=new)])
+    assert result.accepted == {}
+    assert result.rejected == [f"refunds,R1,invalid_amount,2026-12-16,{shown},EUR"]
+
+
+@pytest.mark.parametrize("changes, reason", [
+    ({"refund_id": ""}, "missing_id"),
+    ({"at": "ayer"}, "invalid_date"),
+    ({"currency": "JPY"}, "amount_conflict"),
+    ({"order_id": "K9"}, "amount_conflict"),
+    ({"currency": "USD"}, "amount_conflict"),
+    ({"at": BEFORE}, "amount_conflict"),
+], ids=["sin-id", "fecha", "moneda-desconocida", "sin-pedido", "otra-moneda", "anterior"])
+def test_conflict_goes_after_the_date_and_before_the_rest(classify, changes, reason):
+    """Q2: un solo motivo. Los dos importes, además, superan el pedido."""
+    result = classify([received(**changes, amount=40, refund_amount=50)])
+    assert result.accepted == {}
+    assert [row.split(",")[2] for row in result.rejected] == [reason]
+
+
+def test_conflict_in_an_old_copy_does_not_matter(classify):
+    result = classify([received(amount=4, refund_amount=5),
+                       received(folder="2026-12-17", refund_amount=5)])
+    assert result.accepted == {"R1": 500}
+    assert result.rejected == []
+
+
+def test_conflict_in_the_last_copy_rejects_the_refund(classify):
+    """No se recupera la anterior, aunque fuera correcta (P16)."""
+    result = classify([received(amount=4),
+                       received(folder="2026-12-17", amount=4, refund_amount=5)])
+    assert result.accepted == {}
+    assert result.rejected == ["refunds,R1,amount_conflict,2026-12-17,5.00,EUR"]
+
+
+def test_conflict_does_not_use_up_the_order(classify):
+    result = classify([received("R1", TEN, amount=4, refund_amount=5),
+                       received("R2", ELEVEN, refund_amount=10)])
+    assert result.accepted == {"R2": 1000}
+    assert result.rejected == ["refunds,R1,amount_conflict,2026-12-16,5.00,EUR"]
+
+
 # --- Con el pipeline y los datos reales ---------------------------------------------------
 
 def test_real_data_with_both_formats(tmp_path):

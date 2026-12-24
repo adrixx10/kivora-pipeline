@@ -106,20 +106,22 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   originales, sin convertir). Un importe válido lleva dos decimales; uno
   imposible se muestra como llegó.
 - **R15. Motivos.** Un registro tiene un solo motivo: el primero que se cumpla.
+  `amount_conflict` lo añade [KIV-102](../KIV-102/spec.md).
 
   | Orden | `reason` | Se aplica a | Significado |
   | ---: | --- | --- | --- |
   | 1 | `missing_id` | ambos | No trae identificador |
   | 2 | `invalid_date` | ambos | Falta una fecha necesaria o no se puede leer |
-  | 3 | `invalid_amount` | ambos | Importe vacío, ilegible, negativo o de 1.000.000.000.000 o más en su moneda (P12). En `refunds`, también cero |
-  | 4 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
-  | 5 | `order_not_found` | `refunds` | El pedido no existe |
-  | 6 | `order_rejected` | `refunds` | El pedido fue rechazado |
-  | 7 | `order_cancelled` | `refunds` | El pedido está cancelado |
-  | 8 | `order_not_paid` | `refunds` | El pedido no está cobrado |
-  | 9 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
-  | 10 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
-  | 11 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
+  | 3 | `amount_conflict` | `refunds` | Trae `amount` y `refund_amount` con valores distintos |
+  | 4 | `invalid_amount` | ambos | Importe vacío, ilegible, negativo o de 1.000.000.000.000 o más en su moneda (P12). En `refunds`, también cero |
+  | 5 | `unknown_currency` | ambos | Moneda sin tipo de cambio |
+  | 6 | `order_not_found` | `refunds` | El pedido no existe |
+  | 7 | `order_rejected` | `refunds` | El pedido fue rechazado |
+  | 8 | `order_cancelled` | `refunds` | El pedido está cancelado |
+  | 9 | `order_not_paid` | `refunds` | El pedido no está cobrado |
+  | 10 | `currency_mismatch` | `refunds` | Moneda distinta a la del pedido |
+  | 11 | `refund_before_order` | `refunds` | Devolución anterior al pedido |
+  | 12 | `exceeds_order_amount` | `refunds` | Supera lo que queda del pedido |
 
 ### `quality_report.json`
 

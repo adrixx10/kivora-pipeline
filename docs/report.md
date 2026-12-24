@@ -622,6 +622,25 @@ lo para la regla 5.
   roturas de KIV-101. Hasta T6, si los dos importes se contradicen gana `refund_amount` sin
   avisar; ningún dato recibido tiene ese caso.
 
+### KIV-102 T6. `amount_conflict`
+
+- **Feedback:**
+  - Los 43 tests nuevos se enseñaron antes del código. Fallaban 33; los otros 10 solo protegen
+    de retrocesos, como ver un conflicto donde no lo hay.
+  - Al enseñarlos se vio una consecuencia de Q2: con dos importes distintos y un pedido que no
+    existe, el motivo es `amount_conflict` y no `order_not_found`. El responsable la aceptó y
+    pidió dejarla escrita en la especificación.
+  - Con el código pasaron todos a la primera. El resultado se enseñó antes del commit.
+- **Cambios:**
+  - `kivora/values.py`: `same_amount` compara dos importes como números exactos y, si alguno no
+    lo es, como texto.
+  - `kivora/refunds.py`: motivo `amount_conflict`, entre `invalid_date` e `invalid_amount`.
+  - El motivo nuevo en R15 de KIV-101 y en `docs/data-contracts/rejected.md`.
+- **Escenarios:** de 57 a 58 en verde, de 58 (nuevo: E50, el que anunciaba el plan).
+- **Terminada porque:** `acceptance` vuelve a salir con 0, pasan los 737 tests, las cifras de los
+  días 1 a 10 no cambian respecto a T5 y siguen detectándose las 26 roturas de KIV-101. Ningún
+  dato recibido trae dos importes: el motivo solo se ha probado con datos sintéticos.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
