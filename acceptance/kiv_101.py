@@ -268,6 +268,7 @@ SCENARIOS = [
              {"name": "gross_matches_daily_sales", "passed": true, "failed_records": 0}
              {"name": "all_refunds_used_or_rejected", "passed": true, "failed_records": 0}
              {"name": "all_input_files_readable", "passed": true, "failed_records": 0}
+             {"name": "all_refunds_have_required_fields", "passed": true, "failed_records": 0}
          """),
     real("E20", "top_customers",
          top="""
@@ -475,7 +476,7 @@ def inbox_gross(execution):
 INBOX_CHECKS = [
     ("inbox-exit-code", "El pipeline termina con 0", lambda execution: execution.require_ok()),
     ("inbox-files", "Salidas nuevas, con sus columnas y su formato", inbox_files),
-    ("inbox-quality", "Los seis controles pasan", inbox_quality),
+    ("inbox-quality", "Los siete controles pasan", inbox_quality),
     ("inbox-gross", "El bruto coincide con daily_sales", inbox_gross),
 ]
 

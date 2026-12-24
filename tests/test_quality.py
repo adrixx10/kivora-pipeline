@@ -1,7 +1,7 @@
 """Controles de calidad, kivora/quality.py y quality_report.json (KIV-101: R16, R17 y R24).
 
-`quality.checks(conn)` devuelve los seis controles, en el orden de R16, medidos sobre las
-tablas finales. Un control que nunca falla no controla nada: aquí se altera una tabla ya
+`quality.checks(conn)` devuelve los siete controles, en el orden de R16. Los cinco primeros
+se miden sobre las tablas finales; los dos últimos (el séptimo es de KIV-102), sobre la entrada. Un control que nunca falla no controla nada: aquí se altera una tabla ya
 calculada y se exige que falle su control, con el número exacto de registros, y ninguno más.
 
 Los datos de partida están en `INBOX`. Todos los controles pasan con ellos.
@@ -20,7 +20,7 @@ from kivora.__main__ import main
 from kivora.pipeline import run
 
 REFERENCE = Path(__file__).resolve().parent.parent / "data" / "reference"
-NET, LIMIT, ONE_ROW, GROSS, REFUNDS, FILES = CHECKS
+NET, LIMIT, ONE_ROW, GROSS, REFUNDS, FILES, *_ = CHECKS
 D16, D17 = "2026-12-16T10:00:00Z", "2026-12-17T10:00:00Z"
 
 ORDERS = [order("K1"), order("K2", "1.00", customer_id="C2", currency="GBP")]
@@ -187,3 +187,82 @@ def test_damaged_and_missing_files_are_reported(tmp_path):
     code, text = execute(tmp_path)
     assert code == 0
     assert json.loads(text) == expected(all_input_files_readable=2)
+
+
+# --- Campos obligatorios de las devoluciones (KIV-102: R16 y R28) ------------------------------
+
+FIELDS = "all_refunds_have_required_fields"
+OLD = {"refund_id": "R1", "order_id": "K1", "refunded_at": D16, "amount": 4, "currency": "EUR"}
+NEW = {"refund_id": "R2", "order_id": "K1", "refunded_at": D16, "refund_amount": 3,
+       "currency": "EUR", "reason": "talla incorrecta"}
+EVERY_FIELD = [*((OLD, field) for field in OLD), (NEW, "refund_amount")]
+
+
+def without(row, *fields):
+    return {field: value for field, value in row.items() if field not in fields}
+
+
+@pytest.fixture
+def failing_with(tmp_path):
+    """{control: registros} de los que fallan con unas devoluciones: {carpeta: [registros]}.
+
+    Exige que el control nuevo exista y sea el último: si no, "no falla" no probaría nada.
+    """
+    def check(refunds, change=lambda inbox: None):
+        write_inbox(tmp_path / "inbox", {
+            **INBOX, "refunds": [(day, row) for day, rows in refunds.items() for row in rows]})
+        change(tmp_path / "inbox")
+        code, text = execute(tmp_path)
+        assert code == 0
+        checks = json.loads(text)["checks"]
+        assert [c["name"] for c in checks] == [NET, LIMIT, ONE_ROW, GROSS, REFUNDS, FILES, FIELDS]
+        assert all(c["passed"] is (c["failed_records"] == 0) for c in checks)
+        return {c["name"]: c["failed_records"] for c in checks if not c["passed"]}
+    return check
+
+
+@pytest.mark.parametrize("row, field", EVERY_FIELD, ids=[field for _, field in EVERY_FIELD])
+def test_a_missing_field_is_detected(failing_with, row, field):
+    """Dos devoluciones sin el campo y una completa cuentan 2, y no falla ningún otro."""
+    second = without({**row, "refund_id": "R8"}, field)
+    complete = {**NEW, "refund_id": "R9", "refund_amount": 1}
+    assert failing_with({"2026-12-16": [without(row, field), second, complete]}) == {FIELDS: 2}
+
+
+def test_a_renamed_amount_is_detected(failing_with):
+    """El caso de KIV-102: la tienda cambia el nombre del campo."""
+    assert failing_with({"2026-12-16": [
+        {**without(OLD, "amount"), "importe": 4}]}) == {FIELDS: 1}
+
+
+def test_a_refund_without_several_fields_counts_once(failing_with):
+    assert failing_with({"2026-12-16": [{"refund_id": "R1"}, {}]}) == {FIELDS: 2}
+
+
+@pytest.mark.parametrize("row", [
+    OLD, NEW, {**OLD, "refund_amount": 4}, without(NEW, "reason"), {**NEW, "reason": None},
+], ids=["formato-antiguo", "formato-nuevo", "los-dos-importes", "sin-reason", "reason-null"])
+def test_a_complete_refund_passes(failing_with, row):
+    assert failing_with({"2026-12-16": [row]}) == {}
+
+
+@pytest.mark.parametrize("value", [None, ""], ids=["null", "vacio"])
+@pytest.mark.parametrize("row, field", EVERY_FIELD, ids=[field for _, field in EVERY_FIELD])
+def test_a_field_without_a_value_is_not_missing(failing_with, row, field, value):
+    """El campo ha llegado (D4 y Q5): se rechaza la devolución, pero el formato es bueno."""
+    assert failing_with({"2026-12-16": [{**row, field: value}]}) == {}
+
+
+def test_every_copy_received_is_counted(failing_with):
+    """Q3: también una copia antigua a la que sustituye otra completa."""
+    incomplete = without(OLD, "amount")
+    assert failing_with({"2026-12-16": [incomplete, incomplete],
+                         "2026-12-17": [OLD]}) == {FIELDS: 2}
+
+
+def test_refunds_of_an_unreadable_file_are_not_counted(failing_with):
+    """No se usa ninguna fila suya (R24): solo falla el control de ficheros."""
+    def spoil(inbox):
+        (inbox / "2026-12-17" / "refunds.json").write_text('[{"refund_id": "R7"}, 7]',
+                                                           encoding="utf-8")
+    assert failing_with({"2026-12-16": [OLD], "2026-12-17": [NEW]}, spoil) == {FILES: 1}

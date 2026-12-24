@@ -36,7 +36,8 @@ HEADERS = {
 }
 CHECKS = ("net_equals_gross_minus_refunded", "refunds_within_order_amount",
           "one_row_per_customer_and_day", "gross_matches_daily_sales",
-          "all_refunds_used_or_rejected", "all_input_files_readable")
+          "all_refunds_used_or_rejected", "all_input_files_readable",
+          "all_refunds_have_required_fields")
 INPUT_COLUMNS = {
     "orders": ["order_id", "customer_id", "created_at", "updated_at", "status", "currency",
                "total_amount"],
@@ -229,7 +230,7 @@ class Scenario:
     daily_totals: str | None = None
     daily_rows: int | None = None
     totals: str | None = None           # "nombre,valor", de metric_totals
-    checks: str | None = None           # los seis controles
+    checks: str | None = None           # los siete controles
     failing: str | None = None          # solo los que fallan: el resto tiene que pasar
     top: str | None = None
     changes: str | None = None          # lo compara `extra`

@@ -15,6 +15,9 @@ SOURCES = {
 FILES = {"orders": "orders.csv", "customers": "customers.csv", "payments": "payments.csv",
          "refunds": "refunds.json"}
 OPTIONAL = {"refunds"}  # days without refunds do not bring the file
+# What every refund has to bring: at least one name of each group (KIV-102, R28).
+REQUIRED = [{"refund_id"}, {"order_id"}, {"refunded_at"}, {"currency"},
+            {"amount", "refund_amount"}]
 
 
 def _create(conn, table, columns, position=False):
@@ -30,7 +33,7 @@ def _parse_csv(text, columns):
     rows = [[row[c] for c in columns] for row in reader]
     if any(None in row for row in rows):
         raise ValueError("incomplete row")  # the file was cut
-    return rows
+    return rows, []
 
 
 def _as_text(value):
@@ -42,11 +45,17 @@ def _parse_json(text, columns):
     items = json.loads(text, parse_float=str, parse_int=str, parse_constant=str)
     if not isinstance(items, list) or not all(isinstance(item, dict) for item in items):
         raise ValueError("not a list of objects")
-    return [[_as_text(item.get(c)) for c in columns] for item in items]
+    # Once loaded, a missing field and a null one look the same.
+    incomplete = [n for n, item in enumerate(items, start=1)
+                  if any(names.isdisjoint(item) for names in REQUIRED)]
+    return [[_as_text(item.get(c)) for c in columns] for item in items], incomplete
 
 
 def _read(path, columns):
-    """All the rows of a file. ValueError, csv.Error or OSError if it cannot be read whole."""
+    """All the rows of a file, and the positions of those without a required field.
+
+    ValueError, csv.Error or OSError if it cannot be read whole.
+    """
     text = path.read_bytes().decode("utf-8")  # UnicodeDecodeError is a ValueError
     return (_parse_json if path.suffix == ".json" else _parse_csv)(text, columns)
 
@@ -55,10 +64,12 @@ def load_inbox(conn, inbox):
     """One raw_<source> table per source, with the day folder and the position in the file.
 
     A file that cannot be read whole adds no rows: its name goes to `unreadable_files`.
+    A refund without a required field is loaded, and noted in `incomplete_refunds`.
     """
     for source, columns in SOURCES.items():
         _create(conn, f"raw_{source}", columns, position=True)
     _create(conn, "unreadable_files", ["name"])
+    _create(conn, "incomplete_refunds", [], position=True)
     days = sorted(p for p in Path(inbox).iterdir() if p.is_dir())
     for day in days:
         for source, columns in SOURCES.items():
@@ -66,7 +77,7 @@ def load_inbox(conn, inbox):
             if source in OPTIONAL and not path.exists():
                 continue
             try:
-                rows = _read(path, columns)
+                rows, incomplete = _read(path, columns)
             except (ValueError, csv.Error, OSError):  # OSError: also a missing file
                 conn.execute("INSERT INTO unreadable_files VALUES (?)",
                              [f"{day.name}/{path.name}"])
@@ -74,6 +85,8 @@ def load_inbox(conn, inbox):
             placeholders = ", ".join("?" for _ in range(len(columns) + 2))
             conn.executemany(f"INSERT INTO raw_{source} VALUES ({placeholders})",
                              [[*row, day.name, n] for n, row in enumerate(rows, start=1)])
+            conn.executemany("INSERT INTO incomplete_refunds VALUES (?, ?)",
+                             [[day.name, n] for n in incomplete])
     conn.commit()
     return [d.name for d in days]
 

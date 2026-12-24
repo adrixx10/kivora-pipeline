@@ -1,7 +1,8 @@
-"""Quality checks of the final result (docs/specs/KIV-101/spec.md, R16, R17 and R24).
+"""Quality checks (docs/specs/KIV-101/spec.md, R16, R17 and R24; KIV-102/spec.md, R28).
 
-They read the final tables, not the intermediate steps, so a mistake anywhere in the
-pipeline shows up here. A failed check is reported, but it does not stop the pipeline.
+The first five read the final tables, not the intermediate steps, so a mistake anywhere in
+the pipeline shows up here. The last two are about the input. A failed check is reported,
+but it does not stop the pipeline.
 """
 
 import json
@@ -62,7 +63,12 @@ def _unreadable_files(conn):
     return conn.execute("SELECT COUNT(*) FROM unreadable_files").fetchone()[0]
 
 
-# In the order of R16.
+def _incomplete_refunds(conn):
+    """Refunds received without a required field: the shop may have changed the format."""
+    return conn.execute("SELECT COUNT(*) FROM incomplete_refunds").fetchone()[0]
+
+
+# In the order of R16, as changed by KIV-102.
 CHECKS = {
     "net_equals_gross_minus_refunded": _wrong_net,
     "refunds_within_order_amount": _orders_over_refunded,
@@ -70,6 +76,7 @@ CHECKS = {
     "gross_matches_daily_sales": _different_gross,
     "all_refunds_used_or_rejected": _lost_or_repeated_refunds,
     "all_input_files_readable": _unreadable_files,
+    "all_refunds_have_required_fields": _incomplete_refunds,
 }
 
 

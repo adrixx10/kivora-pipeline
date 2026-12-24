@@ -124,7 +124,8 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
 ### `quality_report.json`
 
 - **R16. Controles.** Con el formato del ticket y en este orden. Los cinco
-  primeros se miden sobre el resultado final; el último, sobre la entrada:
+  primeros se miden sobre el resultado final; los dos últimos, sobre la entrada. El
+  séptimo lo añade [KIV-102](../KIV-102/spec.md):
 
   | `name` | Comprueba | `failed_records` cuenta |
   | --- | --- | --- |
@@ -134,6 +135,7 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   | `gross_matches_daily_sales` | El bruto total coincide con `daily_sales` | 1 si no coincide |
   | `all_refunds_used_or_rejected` | Toda devolución única está usada o rechazada | Devoluciones de diferencia |
   | `all_input_files_readable` | Se han podido leer todos los ficheros (R24) | Ficheros |
+  | `all_refunds_have_required_fields` | Toda devolución trae sus campos obligatorios (R28, en KIV-102) | Devoluciones recibidas |
 
 - **R17. Un control fallido no detiene el pipeline.** Se informa y el código de
   salida es 0.
@@ -361,6 +363,7 @@ De 31 devoluciones únicas, 28 se usan y 3 se rechazan (E15).
 {"name": "gross_matches_daily_sales", "passed": true, "failed_records": 0}
 {"name": "all_refunds_used_or_rejected", "passed": true, "failed_records": 0}
 {"name": "all_input_files_readable", "passed": true, "failed_records": 0}
+{"name": "all_refunds_have_required_fields", "passed": true, "failed_records": 0}
 ```
 
 **E20. `top_customers`** (R19). `customer_id,orders_count,gross_amount`:
@@ -412,7 +415,7 @@ R-1009 (C022) sí cabe en su pedido y se acepta. `rejected.csv` queda sin filas.
 2026-09-07,C022,US,1,56.19,46.00,10.19,1,2026-09-07
 ```
 
-Los otros cinco controles pasan, y este falla:
+Los otros seis controles pasan, y este falla:
 
 ```text
 {"name": "all_input_files_readable", "passed": false, "failed_records": 1}

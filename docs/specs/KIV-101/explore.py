@@ -44,6 +44,12 @@ REFUND_FIELDS = ["refund_id", "order_id", "refunded_at", "amount", "currency"]
 
 # --- Lectura ---------------------------------------------------------------
 
+def is_incomplete(row):
+    """¿Le falta a una devolución algún campo obligatorio? (KIV-102, R28)"""
+    others = set(REFUND_FIELDS) - {"amount"}
+    return not others <= set(row) or not {"amount", "refund_amount"} & set(row)
+
+
 def read_rows(source, content):
     """Filas de un fichero. ValueError si no se puede leer entero (R24)."""
     text = content.decode("utf-8")  # UnicodeDecodeError es un ValueError
@@ -54,7 +60,8 @@ def read_rows(source, content):
         if not all(isinstance(row, dict) for row in rows):  # P11
             raise ValueError("hay elementos que no son objetos")
         # Un campo ausente es un valor ausente: el registro se rechaza con su motivo (R15).
-        return [{**dict.fromkeys(REFUND_FIELDS), **row} for row in rows]
+        return [{**dict.fromkeys(REFUND_FIELDS), **row, "_incomplete": is_incomplete(row)}
+                for row in rows]
     reader = csv.DictReader(text.splitlines())
     if not set(COLUMNS[source]) <= set(reader.fieldnames or []):
         raise ValueError("faltan columnas")
@@ -274,11 +281,13 @@ def calculate(data, rates):
     return {"metrics": dict(sorted(metrics.items())), "rejected": sorted(rejected),
             "daily": dict(sorted(daily.items())), "sales": sales, "refunds": refunds,
             "refunds_received": refunds_received, "unreadable": data.get("unreadable", []),
+            "incomplete": sum(row.get("_incomplete", False) for row in data["refunds"]),
             "top": sorted(top.items(), key=lambda t: (-t[1][1], t[0]))[:10]}
 
 
 def quality_checks(result):
-    """Controles D6 sobre el resultado final (D4), y ficheros ilegibles (P8)."""
+    """Controles D6 sobre el resultado final (D4), ficheros ilegibles (P8) y campos
+    obligatorios (KIV-102, R28)."""
     metrics, sales = result["metrics"], result["sales"]
     refunded = defaultdict(Decimal)
     for refund in result["refunds"]:
@@ -298,6 +307,7 @@ def quality_checks(result):
         "all_refunds_used_or_rejected":
             abs(result["refunds_received"] - len(result["refunds"]) - rejected),
         "all_input_files_readable": len(result["unreadable"]),
+        "all_refunds_have_required_fields": result["incomplete"],
     }
     return [{"name": n, "passed": f == 0, "failed_records": f} for n, f in failed.items()]
 

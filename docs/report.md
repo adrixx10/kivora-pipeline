@@ -564,6 +564,25 @@ lo para la regla 5.
 - **Terminada porque:** los bloques y tablas de E43 a E54 coinciden con `spec.md`, y el script
   de KIV-101 no se ha tocado.
 
+### KIV-102 T3. Séptimo control
+
+- **Feedback:**
+  - Los 27 tests nuevos se enseñaron antes del código, y fallaban los 27 porque faltaba el
+    control. Los que comprueban que *no* falla exigen además que exista: si no, habrían pasado
+    desde el principio sin probar nada.
+  - Con el código pasaron todos a la primera, y no retrocedió ningún otro test.
+- **Cambios:**
+  - `kivora/ingest.py` anota en `incomplete_refunds` cada devolución a la que le falta un campo
+    obligatorio. Hay que hacerlo al cargar: después, un campo ausente y uno a `null` son iguales.
+  - `kivora/quality.py`: control `all_refunds_have_required_fields`.
+  - Lo que exigía seis controles: `acceptance/harness.py`, E19 y el título de `inbox-quality` en
+    `acceptance/kiv_101.py`, y `spec.md` y `explore.py` de KIV-101. Solo se añade el séptimo; las
+    cifras y los otros seis quedan igual.
+- **Escenarios:** siguen los 46 en verde, de 46. E19 comprueba ahora siete controles.
+- **Terminada porque:** pasan los 616 tests, `acceptance` da 46 de 46, y `run` y `check` terminan
+  con 0 y sin avisos sin haber tocado `check.py`. Las devoluciones de los días 8 a 10 se siguen
+  rechazando: leerlas es T5.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
