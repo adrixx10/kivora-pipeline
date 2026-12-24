@@ -110,7 +110,7 @@ asegura que nada retrocede, y el skill que se ha hecho lo que la tarea prometía
 
 **Qué aporta frente a pedírselo al agente.** Sin el skill, habría que repetir la misma
 lista en cada tarea, y una vuelta sin registrar ya no se puede reconstruir. El skill la
-fija igual para todo el equipo, la puede invocar el responsable (`/cerrar-tarea T5`) o
+fija igual para todo el equipo, la puede invocar el responsable (`/cerrar-tarea KIV-102 T5`) o
 el propio agente, y solo ocupa contexto cuando se usa.
 
 ### Qué no cubren
@@ -530,6 +530,21 @@ lo para la regla 5.
 - **Terminada porque:** las cifras de los dos textos coinciden con la salida del pipeline
   (las de "antes", con la del código anterior) y `git status` solo muestra los ficheros de
   la tarea.
+
+### KIV-102 T1. Skill y permisos para KIV-102
+
+- **Feedback:**
+  - El skill buscaba siempre el plan de KIV-101, así que no servía para cerrar estas tareas.
+  - El primer intento de cambiar su cabecera se bloqueó: había que enviarla completa para que
+    se viera entera. Se repitió así.
+- **Cambios:**
+  - `cerrar-tarea` recibe el ticket y la tarea (`/cerrar-tarea KIV-102 T1`) y busca el plan y
+    la especificación de ese ticket.
+  - `.claude/settings.json` permite sin preguntar los scripts de `docs/specs/KIV-102/`, como
+    ya hacía con los de KIV-101.
+- **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.
+- **Terminada porque:** `tests/test_agent_hooks.py` pasa (122) y T1 se ha cerrado con el
+  propio skill, que encontró su sección en el plan de KIV-102.
 
 ## 4. Trazabilidad
 
