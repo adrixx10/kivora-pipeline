@@ -651,6 +651,23 @@ lo para la regla 5.
 - **Terminada porque:** el script termina con 0, el de KIV-101 sigue en 26 de 26 sin ajustar
   ninguna búsqueda y pasan los 737 tests.
 
+### KIV-102 T8. Documentación
+
+- **Feedback:** al repasar los documentos aparecieron tres cosas que el plan no listaba: el
+  contrato de `daily_customer_metrics` enumeraba los controles sin el séptimo, `README.md`
+  decía que los datos llegan hasta el día 7 y `CLAUDE.md`, que solo el tag `phase-4` exige
+  `acceptance`.
+- **Cambios:**
+  - `docs/sources.md`: los dos formatos, cómo se elige el importe y el control nuevo.
+  - `docs/specs/KIV-101/spec.md`: «Fuera de alcance» remite a KIV-102.
+  - `README.md` y `CLAUDE.md`: siete controles, especificación y comandos de KIV-102.
+  - Este documento: trazabilidad de R25 a R28 y sección 5.
+  - Las tres cosas anteriores.
+- **Escenarios:** 58 de 58 en verde, sin cambios.
+- **Terminada porque:** los comandos citados terminan con 0, los tests de la trazabilidad
+  existen y ningún documento vigente habla de seis controles. `docs/STATUS.md` se actualiza en
+  T9.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
@@ -684,12 +701,65 @@ principales de cada requisito.
 | R23. Datos generales | E24 | `test_end_to_end.py`: `test_code_has_no_values_from_the_data`, `test_figures_do_not_depend_on_the_identifiers` |
 | R24. Ficheros ilegibles | E22, E23 | `test_ingest.py`: `test_unreadable_file_gives_no_rows_and_the_rest_is_loaded`; `test_quality.py`: `test_damaged_and_missing_files_are_reported` |
 
+[KIV-102](specs/KIV-102/spec.md#escenarios-de-aceptación) añade R25 a R28 y amplía cuatro
+requisitos anteriores:
+
+| Requisito | Escenarios | Tests |
+| --- | --- | --- |
+| R25. Dos formatos | E43 a E46, E48 | `test_ingest.py`: `test_both_amount_fields_keep_their_original_text`; `test_refunds.py`: `test_one_file_can_mix_both_formats`, `test_both_formats_share_the_limit_of_the_order`; `test_end_to_end.py`: `test_the_format_of_the_refunds_does_not_change_the_result` |
+| R26. Los dos campos a la vez | E49, E50, E51, E54 | `test_values.py`: `test_same_amount_even_if_written_differently`; `test_refunds.py`: `test_a_field_without_a_value_does_not_count`, `test_equal_amounts_count_once` |
+| R27. Motivo del cliente | E45, E48 | `test_refunds.py`: `test_new_format_is_accepted_whatever_the_reason`, `test_rejected_new_refund_shows_its_amount_and_not_the_reason_of_the_shop` |
+| R28. Campos obligatorios | E47, E51, E52, E54 | `test_quality.py`: `test_a_missing_field_is_detected`, `test_a_renamed_amount_is_detected`, `test_a_field_without_a_value_is_not_missing` |
+| R6, entre formatos | E53 | `test_refunds.py`: `test_last_copy_is_used_whatever_its_format`, `test_conflict_in_an_old_copy_does_not_matter` |
+| R14 y R15, `amount_conflict` | E44, E50 | `test_refunds.py`: `test_different_amounts_are_a_conflict_and_the_new_one_is_shown`, `test_conflict_goes_after_the_date_and_before_the_rest` |
+| R16, séptimo control | E19, E47, E52 | `test_quality.py`: `test_every_copy_received_is_counted`, `test_refunds_of_an_unreadable_file_are_not_counted` |
+
 Los siete casos que pide el enunciado, con la rotura que detecta cada test, están en el
 [plan](specs/KIV-101/plan.md#tests-que-pide-el-enunciado).
 
 ## 5. Cambio de esquema
 
-_Fase 5._
+Desde el 8 de septiembre, `refunds.json` trae el importe en `refund_amount` en lugar de
+`amount`, y un campo nuevo, `reason`.
+
+### Cómo se analizó el impacto
+
+Antes de tocar el código, con el del tag `phase-4` y los datos de la entrega 2. El detalle está
+en [`impact.md`](specs/KIV-102/impact.md).
+
+1. **Qué cambia en los datos:** qué campos trae cada devolución, si algún fichero mezcla los
+   formatos y si algún `refund_id` llega en los dos.
+2. **Qué hace el pipeline con ellos:** no falla. Lee el importe como nulo y rechaza las 15
+   devoluciones nuevas con `invalid_amount`.
+3. **Cuánto cuesta:** se compararon sus cifras con un cálculo independiente que lee los dos
+   formatos.
+4. **Qué partes se tocan** y qué decisiones no resuelve el ticket.
+
+| Días 1 a 10 | Con el código de `phase-4` | Con KIV-102 |
+| --- | ---: | ---: |
+| Devuelto (EUR) | 1264.19 | 1576.04 |
+| Neto (EUR) | 23808.22 | 23496.37 |
+| Devoluciones aceptadas | 28 | 41 |
+| Devoluciones rechazadas | 18 | 5 |
+
+Las cifras del 1 al 7 de septiembre no cambian, y tampoco `daily_sales` ni `top_customers`.
+
+### Qué se aprendió
+
+- **Lo grave no era el campo, sino el silencio.** Faltaban 311.85 € con código de salida 0, los
+  seis controles, los 589 tests y los 46 resultados de `acceptance` en verde. Cada pieza hacía
+  lo previsto: una devolución rechazada estaba justificada, fuera cual fuera el motivo. Por eso
+  hay un séptimo control, que avisa si falta un campo obligatorio.
+- **Que el resto de campos coincida no basta.** A los CSV se les exigen las columnas; a
+  `refunds.json` no se le exigía nada.
+- **El análisis se equivocó en una previsión.** Decía que `kivora/refunds.py` no cambiaría si la
+  carga unificaba el importe. Al decidir rechazar las devoluciones con dos importes distintos,
+  la elección pasó a `refunds.py`, y la carga guarda los dos campos como llegan.
+- **El ticket dejaba sin resolver los casos dudosos:** los dos campos a la vez, un campo vacío o
+  una copia en cada formato. Ninguno aparece en los datos recibidos. Se decidieron en la
+  especificación, antes del código.
+- **El control tiene un límite.** Avisa del próximo cambio de nombre, pero no lo corrige, y no
+  ve un campo que llegue siempre a `null`.
 
 ## 6. Revisión
 

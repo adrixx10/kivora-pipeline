@@ -44,8 +44,9 @@ por `metric_date` y `customer_id`.
 - Dos ejecuciones sobre los mismos datos dan el mismo fichero.
 
 `output/quality_report.json` comprueba en cada ejecución las dos primeras, y además que el
-neto cuadra, que no hay filas repetidas, que ninguna devolución se pierde y que se han leído
-todos los ficheros. Un control fallido no detiene el pipeline: hay que mirar el informe.
+neto cuadra, que no hay filas repetidas, que ninguna devolución se pierde, que se han leído
+todos los ficheros y que a ninguna devolución le falta un campo obligatorio. Un control
+fallido no detiene el pipeline: hay que mirar el informe.
 
 ## Qué no garantiza
 

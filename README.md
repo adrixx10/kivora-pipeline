@@ -23,7 +23,7 @@ pipeline escribe en `output/`:
 - `rejected`: los pedidos y devoluciones que no se han podido usar, y por qué
   ([contrato](docs/data-contracts/rejected.md)).
 
-También escribe `quality_report.json`, con seis controles de calidad. Un
+También escribe `quality_report.json`, con siete controles de calidad. Un
 control fallido no detiene el pipeline: hay que mirar el informe.
 
 El equipo trabaja con agentes de código. La herramienta principal es
@@ -31,13 +31,16 @@ El equipo trabaja con agentes de código. La herramienta principal es
 
 ## Estado actual
 
-El pipeline procesa los datos que hay en `data/inbox/` (del 1 al 7 de
+El pipeline procesa los datos que hay en `data/inbox/` (del 1 al 10 de
 septiembre de 2026). El detalle está en [`docs/STATUS.md`](docs/STATUS.md), y
 los tickets, en `docs/tickets/`:
 
 - [KIV-100](docs/tickets/KIV-100.md): incorporación al pipeline.
 - [KIV-101](docs/tickets/KIV-101.md): devoluciones y métricas diarias por
   cliente. Sigue esta [especificación](docs/specs/KIV-101/spec.md).
+- [KIV-102](docs/tickets/KIV-102.md): nuevo formato de `refunds.json`, que convive
+  con el anterior. Su [especificación](docs/specs/KIV-102/spec.md) recoge solo lo
+  que cambia.
 
 La tienda envía nuevas entregas de datos con su ticket. Para simularlo:
 
@@ -73,15 +76,16 @@ el entorno virtual (`.venv\Scripts\Activate.ps1` en PowerShell,
 | `python tasks.py run` | Ejecuta el pipeline sobre `data/inbox/` y escribe `output/` |
 | `python tasks.py test` | Ejecuta los tests |
 | `python tasks.py check` | Comprueba los ficheros, las columnas y el formato de `output/`, no las cifras |
-| `python tasks.py acceptance` | Comprueba los escenarios de la especificación de KIV-101, con sus cifras |
+| `python tasks.py acceptance` | Comprueba los escenarios de las especificaciones de KIV-101 y KIV-102, con sus cifras |
 | `python tasks.py deliver N` | Recibe la entrega `N` de la tienda |
 | `python tasks.py reset` | Borra `output/` |
 
-Para comprobar que los tests detectan código roto (alrededor de un minuto; no
-modifica el repositorio):
+Para comprobar que los tests detectan código roto (alrededor de un minuto cada
+una; no modifican el repositorio):
 
 ```bash
 uv run python docs/specs/KIV-101/mutants.py
+uv run python docs/specs/KIV-102/mutants.py
 ```
 
 ## Interfaz de ejecución
@@ -109,7 +113,7 @@ kivora-pipeline/
 │   └── check.py            comprueba ficheros, columnas y formato de output/
 ├── sql/                    transformaciones en SQL (SQLite)
 ├── tests/                  tests (pytest)
-├── acceptance/             escenarios de la especificación de KIV-101
+├── acceptance/             escenarios de las especificaciones
 ├── data/
 │   ├── inbox/              entregas de la tienda: no se modifican nunca
 │   └── reference/          tablas de referencia (tipos de cambio)

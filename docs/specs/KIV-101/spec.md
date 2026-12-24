@@ -29,7 +29,8 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
 - Conciliar el importe cobrado con el importe del pedido.
 - Conservar versiones anteriores de los informes.
 - Avisar automáticamente si falla un control.
-- Otros formatos de `refunds.json` distintos del descrito en el ticket.
+- Otros formatos de `refunds.json` distintos del descrito en el ticket. El que llega desde el
+  8 de septiembre lo cubre [KIV-102](../KIV-102/spec.md).
 - Una tabla de tipos de cambio (`fx_rates.csv`) ausente o ilegible: es un fichero
   de `--reference` y sin él no se puede convertir ningún importe. R24 solo cubre
   `--inbox`.

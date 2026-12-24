@@ -9,9 +9,10 @@ Pipeline diario de ventas de una tienda online. Carga los ficheros de
 actualízalo.**
 
 **Antes de tocar el pipeline, lee
-[`docs/specs/KIV-101/spec.md`](docs/specs/KIV-101/spec.md)**: qué debe hacer y qué
-se ha decidido. [`docs/analysis.md`](docs/analysis.md) describe el código de la
-fase 1, no el actual.
+[`docs/specs/KIV-101/spec.md`](docs/specs/KIV-101/spec.md)** y
+**[`docs/specs/KIV-102/spec.md`](docs/specs/KIV-102/spec.md)**, que recoge solo lo que
+cambia: qué debe hacer y qué se ha decidido. [`docs/analysis.md`](docs/analysis.md)
+describe el código de la fase 1, no el actual.
 
 ## Comandos
 
@@ -20,7 +21,7 @@ uv sync                             # instala el entorno
 uv run python tasks.py run          # data/inbox/ -> output/
 uv run python tasks.py test         # tests (pytest)
 uv run python tasks.py check        # ficheros, columnas y formato de output/, no las cifras
-uv run python tasks.py acceptance   # escenarios de la especificación, con sus cifras
+uv run python tasks.py acceptance   # escenarios de las especificaciones, con sus cifras
 ```
 
 Así lanza el pipeline el equipo de Plataforma (valores por defecto):
@@ -33,7 +34,9 @@ Evidencias; no modifican el repositorio:
 
 ```bash
 uv run python docs/specs/KIV-101/explore.py         # cifras de la especificación, sin el pipeline
+uv run python docs/specs/KIV-102/explore.py         # lo mismo, para E43 a E54
 uv run python docs/specs/KIV-101/mutants.py         # qué roturas detectan los tests (un minuto)
+uv run python docs/specs/KIV-102/mutants.py         # lo mismo, con las roturas de KIV-102
 uv run python docs/analysis/latent_cases.py         # casos sintéticos frente al contrato
 uv run python docs/analysis/contract_reference.py   # cifras del contrato, días 1 a 3
 ```
@@ -43,7 +46,7 @@ uv run python docs/analysis/contract_reference.py   # cifras del contrato, días
 ## Dónde está cada cosa
 
 - `kivora/`: carga, valores, devoluciones, controles y exportación. `sql/`:
-  transformaciones. `acceptance/`: escenarios de la especificación.
+  transformaciones. `acceptance/`: escenarios de las especificaciones.
 - `docs/specs/`: especificación y plan de cada ticket.
 - `docs/sources.md`: formato de las fuentes. `docs/data-contracts/`: qué debe
   cumplir cada salida. `docs/tickets/`: peticiones.
@@ -81,7 +84,7 @@ uv run python docs/analysis/contract_reference.py   # cifras del contrato, días
   editar desde el shell y reescribir la historia. Si te bloquea, no lo rodees:
   usa la alternativa que indica el motivo o pregunta.
 - `gate.py` exige tests en verde y que ningún escenario de `acceptance` retroceda al
-  hacer commit y al parar; el tag `phase-4` exige `acceptance` en verde. Guarda su
+  hacer commit y al parar; desde `phase-4`, el tag exige `acceptance` en verde. Guarda su
   estado en `.claude/state/` (no versionado).
 - Las entregas las recibe el responsable con `! uv run python tasks.py deliver N`.
 

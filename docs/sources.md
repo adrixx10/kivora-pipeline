@@ -52,19 +52,34 @@ Un pedido puede tener más de un pago.
 ## `refunds.json`
 
 Devoluciones a clientes, desde el 4 de septiembre de 2026. Es una lista JSON con un objeto
-por devolución:
+por devolución. Hay **dos formatos**, y los dos son válidos:
 
-| Campo | Tipo | Descripción |
-| --- | --- | --- |
-| `refund_id` | texto | Identificador de la devolución |
-| `order_id` | texto | Pedido al que corresponde |
-| `refunded_at` | texto | Momento de la devolución (UTC) |
-| `amount` | número | Importe devuelto, en la moneda del pedido |
-| `currency` | texto | Moneda (ISO 4217) |
+| Campo | Tipo | Hasta el 7 de septiembre | Desde el 8 de septiembre | Descripción |
+| --- | --- | --- | --- | --- |
+| `refund_id` | texto | Sí | Sí | Identificador de la devolución |
+| `order_id` | texto | Sí | Sí | Pedido al que corresponde |
+| `refunded_at` | texto | Sí | Sí | Momento de la devolución (UTC) |
+| `amount` | número | Sí | No | Importe devuelto, en la moneda del pedido |
+| `refund_amount` | número | No | Sí | El mismo importe, con su nombre nuevo |
+| `currency` | texto | Sí | Sí | Moneda (ISO 4217) |
+| `reason` | texto o `null` | No | Sí | Motivo del cliente. El pipeline no lo usa |
 
 Un pedido puede tener varias devoluciones, y una devolución puede llegar repetida: cuenta la
-última copia recibida. **Los días sin devoluciones no traen el fichero**; también es normal
-una lista vacía.
+última copia recibida, sea cual sea su formato. **Los días sin devoluciones no traen el
+fichero**; también es normal una lista vacía.
+
+Las reglas están en la [especificación de KIV-102](specs/KIV-102/spec.md):
+
+- **El formato se decide en cada devolución**, por los campos que trae y no por la fecha. Un
+  fichero puede mezclar los dos.
+- **Un importe a `null` o vacío cuenta como ausente**: se usa el otro campo.
+- **Si trae dos importes distintos**, se rechaza con `amount_conflict`.
+- **Si falta un campo**, falla el control `all_refunds_have_required_fields` de
+  `output/quality_report.json`. Son obligatorios todos menos `reason`; del importe basta uno
+  de los dos campos. Un campo a `null` o vacío no cuenta como ausente para este control.
+
+El control avisa de un nuevo cambio de nombre, pero no lo corrige: esas devoluciones se
+rechazan hasta que se adapte el pipeline.
 
 ## Ficheros que faltan o no se pueden leer
 
