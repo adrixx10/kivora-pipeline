@@ -668,6 +668,23 @@ lo para la regla 5.
   existen y ningún documento vigente habla de seis controles. `docs/STATUS.md` se actualiza en
   T9.
 
+### KIV-102 T9. Respuesta al ticket y cierre
+
+- **Feedback:**
+  - Las notas y la respuesta se enseñaron antes del commit. El responsable las aprobó.
+  - El agente señaló que la respuesta podía dar a entender que el pipeline ya estaba en marcha.
+    El responsable pidió añadir que sigue pendiente del aviso a Dirección Comercial de KIV-101.
+- **Cambios:**
+  - Notas y respuesta en [`tickets/KIV-102.md`](tickets/KIV-102.md) (commit `2ff8eb0`).
+    Contesta a Finanzas: las cifras del 1 al 7 no cambian, y las generadas desde el 8 con el
+    código anterior no se deben usar.
+  - `docs/STATUS.md` al día. El código y los tests no se han tocado.
+- **Escenarios:** 58 de 58 en verde, sin cambios.
+- **Terminada porque:** `run`, `test`, `check` y `acceptance` terminan con 0 y sin avisos; las
+  cifras de la respuesta coinciden con el pipeline, y los totales, también con `explore.py` de
+  KIV-102; `data/reference/` y los días 1 a 7 de `data/inbox/` no cambian desde `phase-4`. La
+  sesión la exporta el responsable, y el tag `phase-5` va en ese commit.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y

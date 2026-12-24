@@ -1,15 +1,18 @@
 # Estado del proyecto
 
-_Actualizado: 2026-12-23._
+_Actualizado: 2026-12-24._
 
 ## Fase actual
 
-Fase 4 (implementar KIV-101) cerrada con el tag `phase-4`: hechas las 13 tareas del
-[plan](specs/KIV-101/plan.md). La siguiente es la fase 5 (KIV-102), sin empezar.
+Fase 5 (KIV-102) cerrada: hechas las 9 tareas del [plan](specs/KIV-102/plan.md). El tag
+`phase-5` va en el commit de la sesión exportada. La siguiente es la fase 6 (revisar y
+cerrar), sin empezar.
 
-- `uv run python tasks.py acceptance`: 46 de 46 en verde.
-- `uv run python tasks.py test`: 589 tests en verde.
+- `uv run python tasks.py acceptance`: 46 de 46 (KIV-101) y 12 de 12 (KIV-102) en verde.
+- `uv run python tasks.py test`: 737 tests en verde.
+- `uv run python tasks.py check`: sin avisos; pasan los siete controles.
 - `uv run python docs/specs/KIV-101/mutants.py`: 26 de 26 roturas detectadas.
+- `uv run python docs/specs/KIV-102/mutants.py`: 11 de 11.
 
 En cada tarea, el agente enseña los tests (o los borradores, si son textos) y espera la
 aprobación antes de seguir.
@@ -57,9 +60,23 @@ aprobación antes de seguir.
   - T13: respuesta a Finanzas ([`tickets/KIV-101.md`](tickets/KIV-101.md)),
     [aviso a Dirección Comercial](tickets/KIV-101-aviso-comercial.md) y trazabilidad en
     [`report.md`](report.md#4-trazabilidad).
+- **Fase 5 (KIV-102):** tag `phase-5`, en el commit de la sesión (`docs/sessions/`).
+  - Entrega 2 recibida: días 8 a 10 y [ticket](tickets/KIV-102.md).
+  - [Análisis de impacto](specs/KIV-102/impact.md),
+    [especificación](specs/KIV-102/spec.md) (R25 a R28, E43 a E54) y
+    [plan](specs/KIV-102/plan.md) revisado: 9 tareas.
+  - T1: `cerrar-tarea` recibe el ticket y la tarea.
+  - T2: `docs/specs/KIV-102/explore.py` reproduce los escenarios sin el pipeline.
+  - T3: séptimo control, `all_refunds_have_required_fields`.
+  - T4: oráculo de KIV-102 (`acceptance/kiv_102.py`). `acceptance` ejecuta los dos tickets.
+  - T5: lectura de los dos formatos de `refunds.json`.
+  - T6: motivo `amount_conflict`.
+  - T7: `docs/specs/KIV-102/mutants.py`.
+  - T8: documentación, trazabilidad y sección 5 de [`report.md`](report.md#5-cambio-de-esquema).
+  - T9: respuesta a Plataforma y Finanzas en el ticket.
 
-El pipeline ya genera todo lo que pide KIV-101. No debe ponerse en marcha hasta que el
-responsable envíe el aviso a Dirección Comercial.
+El pipeline ya genera todo lo que piden KIV-101 y KIV-102. No debe ponerse en marcha hasta
+que el responsable envíe el aviso a Dirección Comercial.
 
 ## Decisiones tomadas
 
@@ -67,12 +84,14 @@ responsable envíe el aviso a Dirección Comercial.
   [Aclaraciones](specs/KIV-101/spec.md#aclaraciones) de la especificación, con su
   motivo y sus consecuencias. Incluyen las dos que quedaban pendientes de la fase 1:
   cliente inexistente (C3) y cambio de país (C2).
+- **KIV-102:** D1 a D5 y Q1 a Q5, en las
+  [Aclaraciones](specs/KIV-102/spec.md#aclaraciones) de su especificación.
 - **Markdown y no OpenSpec:** la fase 1 ya está en Markdown, y no se añade una
   herramienta nueva en las fases que más puntúan.
 - **La rama es `master`,** la de la plantilla, aunque el enunciado hable de `main`.
 - **Señal de parada:** cada commit aceptado guarda una foto de qué tests y escenarios
-  pasaban, y el commit y el Stop solo bloquean si algo que estaba en verde falla. El tag
-  `phase-4` exige `acceptance` en verde.
+  pasaban, y el commit y el Stop solo bloquean si algo que estaba en verde falla. Desde
+  `phase-4`, el tag exige `acceptance` en verde.
 - **Commit, tag y push preguntan siempre.** Los `!` del responsable no pasan por los
   hooks (comprobado).
 
@@ -84,6 +103,6 @@ Ninguna.
 
 1. **Enviar el aviso** a Dirección Comercial (responsable), después de contrastar sus cifras
    de "antes" con el cuadro de mando real.
-2. **Empezar la fase 5:** el responsable recibe la entrega 2 con
-   `! uv run python tasks.py deliver 2`, y lo recibido va en un commit propio. Después, el
-   análisis de impacto, en su commit y antes de tocar el código.
+2. **Empezar la fase 6,** según [`assignment.md`](../assignment.md): revisión con un revisor
+   distinto de la sesión que escribió el código (`docs/review.md`), `README.md` actualizado,
+   memoria completa y sesiones exportadas.
