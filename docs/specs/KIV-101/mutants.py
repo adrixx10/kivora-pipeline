@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[3]
 COPIED = ["kivora", "sql", "tests", "acceptance", "data/inbox", "data/reference",
           "docs/specs", ".claude/hooks", "tasks.py", "pyproject.toml"]
 # No ejecutan el pipeline: prueban los hooks y el propio oráculo.
-NOT_PIPELINE = {"test_agent_hooks.py", "test_acceptance.py"}
+NOT_PIPELINE = {"test_agent_hooks.py", "test_acceptance.py", "test_acceptance_kiv_102.py"}
 WORKERS = max(2, min(6, (os.cpu_count() or 2) // 2))
 TIMEOUT = 300  # segundos por ejecución de pytest
 

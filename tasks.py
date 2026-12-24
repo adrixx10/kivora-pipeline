@@ -55,8 +55,8 @@ def check(_):
 
 
 def acceptance(_):
-    """Check the scenarios of the KIV-101 specification. Exits 0 only if all pass."""
-    return _module("acceptance.kiv_101")
+    """Check the scenarios of the specifications. Exits 0 only if all pass."""
+    return _module("acceptance")
 
 
 def reset(_):

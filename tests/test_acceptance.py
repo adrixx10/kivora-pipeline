@@ -41,6 +41,11 @@ gate = load("acceptance_gate", ROOT / ".claude" / "hooks" / "gate.py")
 def reference(inbox, out):
     explore.INBOX = inbox
     result = explore.calculate(explore.read_inbox(last_day="9999-12-31"), explore.read_rates())
+    return write_outputs(result, explore.quality_checks(result), out)
+
+
+def write_outputs(result, checks, out):
+    """Las cinco salidas, a partir de lo que calcula explore.py. También para KIV-102."""
     out.mkdir(parents=True, exist_ok=True)
     files = {
         "daily_customer_metrics.csv": [explore.METRICS_HEADER, *explore.metric_lines(result)],
@@ -50,7 +55,7 @@ def reference(inbox, out):
                               for (day, country), (n, gross) in result["daily"].items())],
         "top_customers.csv": ["customer_id,orders_count,gross_amount",
                               *(f"{who},{n},{gross}" for who, (n, gross) in result["top"])],
-        "quality_report.json": [json.dumps({"checks": explore.quality_checks(result)})],
+        "quality_report.json": [json.dumps({"checks": checks})],
     }
     for name, content in files.items():
         (out / name).write_text("\n".join(content) + "\n", encoding="utf-8")
@@ -89,10 +94,10 @@ def test_everything_passes_with_the_reference(week, capsys):
 
 # --- Las cifras son las de la especificación ---------------------------------
 
-def spec_sections():
+def spec_sections(spec=SPEC):
     """Líneas de cada escenario de spec.md: bloques de texto y filas de tablas."""
     sections, current, fenced = {}, None, False
-    for line in SPEC.read_text(encoding="utf-8").splitlines():
+    for line in spec.read_text(encoding="utf-8").splitlines():
         if title := re.match(r"\*\*(E\d+)\. ", line):
             current = sections.setdefault(title[1], {"prose": "", "fences": [], "table": []})
         elif line.startswith("#"):

@@ -583,6 +583,26 @@ lo para la regla 5.
   con 0 y sin avisos sin haber tocado `check.py`. Las devoluciones de los días 8 a 10 se siguen
   rechazando: leerlas es T5.
 
+### KIV-102 T4. Oráculo de KIV-102
+
+- **Feedback:**
+  - Las pruebas del oráculo pasaron a la primera, porque se escribieron junto a él. Lo que
+    demuestra que sabe fallar son las propias pruebas: al cambiar un dígito de cualquier cifra
+    falla su escenario, y al usar el script de KIV-101, que solo lee `amount`, fallan los 10 que
+    dependen del formato nuevo.
+  - Con el pipeline actual, `acceptance` sale con 1 y el detalle de cada fallo es el previsto:
+    devoluciones nuevas rechazadas con `invalid_amount`.
+- **Cambios:**
+  - `acceptance/kiv_102.py`, con E43 a E54, y `acceptance/__main__.py`, que ejecuta los dos
+    tickets. `tasks.py acceptance` lo usa.
+  - `tests/test_acceptance_kiv_102.py`. Reutiliza dos funciones de `tests/test_acceptance.py`,
+    que se han separado sin cambiar ninguna comprobación.
+  - `mutants.py` de KIV-101 deja fuera también ese fichero, porque no ejecuta el pipeline.
+    Siguen detectándose 26 de 26 roturas.
+- **Escenarios:** de 46 a 48 en verde, de 58 (nuevos: E46 y E49, los que anunciaba el plan).
+- **Terminada porque:** nacen en verde solo los dos previstos, los 46 de KIV-101 no retroceden y
+  pasan los 657 tests. `acceptance` completa tarda unos 12 segundos; el hook admite 300.
+
 ## 4. Trazabilidad
 
 Los escenarios están en la [especificación](specs/KIV-101/spec.md#escenarios-de-aceptación) y
