@@ -85,7 +85,10 @@ PREFIXES = {"sudo", "env", "command", "builtin", "nohup", "time", "xargs", "&", 
 
 # >, >>, 2>, &>, >& y >|, pero no 2>&1, que no escribe en un fichero.
 REDIRECT_RE = re.compile(r"(?<![=\-<>])>>?(?!&\s*[\d-]|>)[&|]?\s*")
-HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$|\))", re.DOTALL)
+# La redirección entera, con su destino, también 2>&1: no es un argumento de la orden.
+REDIRECTION_RE = re.compile(r"(?:(?<!\S)\d+|&)?(?<![=\-<>])>>?"
+                            r"(?:&\s*[\d-]+|[&|]?\s*(?:\"[^\"]*\"|'[^']*'|[^\s;&|)]*))")
+HEREDOC_RE =re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$|\))", re.DOTALL)
 NULL_TARGETS = {"/dev/null", "$null", "nul", "nul:"}
 
 
@@ -221,6 +224,13 @@ def _redirect_targets(command):
     return [t for t in targets if t]
 
 
+def _without_redirections(segment):
+    chars = list(segment)
+    for match in REDIRECTION_RE.finditer(_mask(segment)):
+        chars[match.start():match.end()] = " " * (match.end() - match.start())
+    return "".join(chars).strip()
+
+
 def _check_shell(command, root, cwd):
     """`cwd`: la carpeta de la orden, relativa al proyecto, o None si está fuera."""
     if GIT_COMMIT_RE.search(command):
@@ -238,7 +248,7 @@ def _check_shell(command, root, cwd):
         if not _allowed_target(target, root):
             return 4, f"no se escriben ficheros con redirecciones (`> {target}`): usa Edit/Write para que el responsable vea el diff"
 
-    for segment in _segments(command):
+    for segment in map(_without_redirections, _segments(command)):
         tokens = _tokens(segment)
         if not tokens:
             continue

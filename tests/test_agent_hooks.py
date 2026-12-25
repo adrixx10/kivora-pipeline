@@ -105,6 +105,10 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "cp /tmp/x.py kivora/refunds.py", 4),
     ("Bash", "command", "mv /tmp/x.py /proyecto/kivora/refunds.py", 4),
     ("PowerShell", "command", "Copy-Item C:\\Temp\\x.py -Destination kivora\\refunds.py -Force", 4),
+    # Una redirección no es el destino de la copia (docs/review.md, ronda 2, 4).
+    ("Bash", "command", "cp /tmp/x.py kivora/refunds.py 2> /dev/null", 4),
+    ("Bash", "command", "cp /tmp/x.csv data/inbox/x.csv 2>/dev/null", 2),
+    ("Bash", "command", "mv /tmp/x.py kivora/refunds.py > /dev/null 2>&1", 4),
     # Un prefijo no quita la protección (docs/review.md, ronda 2, 3).
     ("Bash", "command", "GIT_PAGER=cat git checkout -- data/inbox", 2),
     ("Bash", "command", "env X=1 git -C \"una carpeta\" restore data/inbox", 2),
@@ -189,6 +193,9 @@ def test_guard_understands_windows_paths():
     "cd data/inbox && cp 2026-09-01/orders.csv /tmp/orders.csv",
     "cd /tmp/prueba && cp a.py b.py && rm a.py",
     "cp output/daily_sales.csv output/antes.csv",
+    "cp output/daily_sales.csv /tmp/a.csv 2>/dev/null",
+    "cp output/daily_sales.csv /tmp/a.csv 2>&1 | tail -1",
+    "cp output/daily_sales.csv /tmp/a.csv &> /dev/null",
     "cp -r data/inbox \"$TMPDIR/inbox\"",
     "git mv docs/a.md docs/b.md",
     "git check-ignore .env .claude/settings.local.json",
