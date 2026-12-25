@@ -6,7 +6,8 @@ nuevos o modificados de ese día, no una foto completa. El pipeline trata como u
 cualquier subcarpeta, se llame como se llame.
 
 Todas las marcas de tiempo vienen en **UTC**, en formato ISO 8601 con `Z`
-(`2026-09-01T22:10:00Z`). Los importes usan punto decimal.
+(`2026-09-01T22:10:00Z`). Una fecha sin zona horaria no se puede situar y el registro se
+rechaza con `invalid_date`. Los importes usan punto decimal.
 
 `data/inbox/` es lo que envía la tienda y **no se modifica nunca**: los
 problemas del origen se resuelven en el pipeline.
