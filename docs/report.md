@@ -161,8 +161,8 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
   mencionan "deliveries". Un `git commit … && <otra orden>` no revisa esa otra orden.
 - **La puerta de commit prueba la carpeta de trabajo, no lo que entra en el commit.** Si se
   arregla `kivora/` pero solo se añaden los tests, estos pasan y el commit queda en rojo.
-  Probar el índice exigiría montar una copia en cada commit. Lo cubre el paso 2 de
-  `cerrar-tarea`, y `git status` después del commit.
+  Probar el índice exigiría montar una copia en cada commit. Ni el hook ni `cerrar-tarea` lo
+  detectan: hay que mirar `git status` después del commit y ver que no queda nada suelto.
 - **Falsos positivos aceptados:** buscar la palabra suelta `deliveries` con grep también
   se bloquea. También un `git add` seguido, en la misma línea, de un commit cuyo mensaje cita
   una opción de forzar (pasó en la fase 6): se separan las dos órdenes.
