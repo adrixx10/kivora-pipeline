@@ -24,7 +24,10 @@ pipeline escribe en `output/`:
   ([contrato](docs/data-contracts/rejected.md)).
 
 También escribe `quality_report.json`, con siete controles de calidad. Un
-control fallido no detiene el pipeline: hay que mirar el informe.
+control fallido no detiene el pipeline: hay que mirar el informe. Tres avisos
+solo salen por pantalla
+([cuáles](docs/tickets/KIV-102.md#actualización-tras-la-revisión-final)): guarda
+también la salida del programa.
 
 El equipo trabaja con agentes de código. La herramienta principal es
 **Claude Code**.
@@ -42,15 +45,19 @@ los tickets, en `docs/tickets/`:
   con el anterior. Su [especificación](docs/specs/KIV-102/spec.md) recoge solo lo
   que cambia.
 
-La tienda envía nuevas entregas de datos con su ticket. Para simularlo:
+**Todavía no se debe poner en marcha:** falta enviar el
+[aviso a Dirección Comercial](docs/tickets/KIV-101-aviso-comercial.md), que ya
+está preparado, porque cambian las cifras de su cuadro de mando.
 
-```bash
-uv run python tasks.py deliver 1   # días 4 a 7 y el ticket KIV-101
-uv run python tasks.py deliver 2   # días 8 a 10 y el ticket KIV-102
-```
+La tienda envía nuevas entregas de datos con su ticket. **Las dos que hay ya
+están recibidas,** no hace falta volver a lanzarlas:
 
-Cada entrega se recibe una sola vez y en orden. Los ficheros nuevos de
-`data/inbox/` y `docs/tickets/` se incorporan al repositorio con un commit.
+- entrega 1: días 4 a 7 y el ticket KIV-101;
+- entrega 2: días 8 a 10 y el ticket KIV-102.
+
+Cada una se recibe una sola vez y en orden, con `uv run python tasks.py deliver N`.
+Los ficheros nuevos de `data/inbox/` y `docs/tickets/` se incorporan al
+repositorio con un commit propio.
 
 ## Preparar el entorno
 
@@ -87,6 +94,32 @@ una; no modifican el repositorio):
 uv run python docs/specs/KIV-101/mutants.py
 uv run python docs/specs/KIV-102/mutants.py
 ```
+
+## Trabajar con el agente
+
+1. **Empezar.** Abre Claude Code en la raíz y pregunta «¿En qué punto estamos?».
+   Lee [`CLAUDE.md`](CLAUDE.md), con las reglas, y
+   [`docs/STATUS.md`](docs/STATUS.md), con lo que queda.
+2. **Especificar antes de programar.** Cada ticket tiene su especificación y su
+   plan en `docs/specs/`. El agente propone y el responsable decide. Conviene
+   empezar en modo plan.
+3. **Implementar por tareas.** Primero se revisan los tests y después se escribe
+   el código. `/cerrar-tarea KIV-NNN Tn` hace las comprobaciones, registra la
+   tarea y propone su commit.
+4. **Revisar.** El subagente `revisor`, que solo puede leer, contrasta el
+   proyecto con las especificaciones. Los hallazgos y las decisiones están en
+   [`docs/review.md`](docs/review.md).
+5. **Terminar.** Actualiza `docs/STATUS.md` antes de cerrar la sesión.
+
+**Qué hace solo el responsable:** recibir las entregas, con
+`! uv run python tasks.py deliver N`, y confirmar cada commit, tag y push.
+
+**Protecciones.** Los permisos y hooks de `.claude/` evitan errores comunes, como
+modificar los datos de entrada o hacer un commit con tests que han dejado de
+pasar. No son seguridad completa: [qué no cubren](docs/report.md#qué-no-cubren).
+
+**Con otra herramienta,** empieza por [`AGENTS.md`](AGENTS.md): allí esas
+protecciones no se aplican.
 
 ## Interfaz de ejecución
 
@@ -125,7 +158,12 @@ kivora-pipeline/
 │   ├── specs/              especificación y plan de cada ticket
 │   ├── analysis.md         análisis del código de la fase 1
 │   ├── report.md           memoria del proyecto
+│   ├── review.md           hallazgos de la revisión y decisiones
+│   ├── sessions/           sesiones exportadas del agente
 │   └── tickets/            peticiones de negocio
+├── .claude/                permisos, hooks, skill y subagente de Claude Code
+├── CLAUDE.md               instrucciones del proyecto para el agente
+├── AGENTS.md               qué cambia con otras herramientas
 ├── assignment.md           enunciado de la práctica
 └── tasks.py                lanzador de tareas
 ```
