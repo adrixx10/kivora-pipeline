@@ -103,10 +103,23 @@ Ninguna.
 
 ## Próximos pasos
 
-1. **Enviar el aviso** a Dirección Comercial (responsable), después de contrastar sus cifras
-   de "antes" con el cuadro de mando real.
-2. **Completar la memoria** ([`report.md`](report.md)): secciones 1 (decisiones con el agente),
-   6 (resumen de la revisión) y 7 (qué harías distinto).
-3. **Actualizar `README.md`:** cómo se trabaja en el proyecto con el agente.
-4. **Cerrar:** comprobar que las sesiones exportadas no tienen secretos ni datos personales,
-   exportar la de la fase 6 y crear el tag `phase-6`.
+Para cerrar `phase-6`, en este orden:
+
+1. **Completar la memoria** ([`report.md`](report.md)):
+   - sección 1, decisiones con el agente: ahora solo tiene las de la fase 3;
+   - sección 6, resumen de [`review.md`](review.md);
+   - sección 7, qué harías distinto: las ideas las da el responsable.
+2. **Actualizar `README.md`:** cómo se trabaja en el proyecto con el agente, y repasar el resto.
+3. **Avisar a Plataforma,** en su [ticket](tickets/KIV-102.md), de los tres avisos que solo salen
+   por pantalla y que ningún control de `quality_report.json` recoge:
+   - un CSV no acaba en salto de línea y puede estar cortado (P19);
+   - `fx_rates.csv` trae varios tipos para una moneda (P22);
+   - una carpeta de `--inbox` no es una fecha `AAAA-MM-DD` (P25).
+4. **Sesiones:** comprobar que las de `docs/sessions/` no tienen secretos ni datos personales, y
+   exportar la de la fase 6 con `/export` (responsable), sin editarla.
+5. **Tag `phase-6`** en el último commit, y subir `master` y los tags.
+
+Aparte, antes de poner en marcha el pipeline:
+
+- **Enviar el [aviso](tickets/KIV-101-aviso-comercial.md) a Dirección Comercial** (responsable),
+  después de contrastar sus cifras de "antes" con el cuadro de mando real.
