@@ -125,7 +125,7 @@ def load_reference(conn, reference):
     _create(conn, "ref_fx_rates", ["currency", "rate_to_eur"])
     _create(conn, "conflicting_rates", ["currency"])
     rates, conflicting = {}, set()
-    with open(Path(reference) / "fx_rates.csv", encoding="utf-8", newline="") as fh:
+    with open(Path(reference) / "fx_rates.csv", encoding="utf-8-sig", newline="") as fh:
         for row in csv.DictReader(fh):
             currency, rate = row["currency"], row["rate_to_eur"]
             if currency in rates and not same_amount(rates[currency] or "", rate or ""):

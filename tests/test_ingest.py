@@ -78,11 +78,11 @@ def rows_per_file(query):
             for day, count in query(f"SELECT _day, COUNT(*) FROM raw_{source} GROUP BY _day")}
 
 
-def run_pipeline(inbox, tmp_path, capsys, rates="EUR,1.0\n"):
+def run_pipeline(inbox, tmp_path, capsys, rates="EUR,1.0\n", encoding="utf-8"):
     """Ejecuta el programa: (código de salida, lo que muestra)."""
     reference = tmp_path / "reference"
     reference.mkdir()
-    (reference / "fx_rates.csv").write_text("currency,rate_to_eur\n" + rates, encoding="utf-8")
+    (reference / "fx_rates.csv").write_text("currency,rate_to_eur\n" + rates, encoding=encoding)
     code = main(["--inbox", str(inbox), "--reference", str(reference),
                  "--out", str(tmp_path / "out")])
     captured = capsys.readouterr()
@@ -282,6 +282,13 @@ def test_file_with_bom_is_read_like_the_same_file_without_it(inbox, load, name):
     query = load()
     assert query("SELECT * FROM unreadable_files") == []
     assert query(first) == expected
+
+
+def test_rates_file_with_bom_does_not_stop_the_pipeline(inbox, tmp_path, capsys):
+    code, output = run_pipeline(inbox, tmp_path, capsys, encoding="utf-8-sig")
+    assert code == 0
+    assert "Ventas: 2" in output
+    assert (tmp_path / "out" / "rejected.csv").read_text(encoding="utf-8").count("\n") == 1
 
 
 # --- CSV sin salto de línea final: puede estar cortado (P19) -----------------------------
