@@ -213,6 +213,8 @@ UNREADABLE = [
     pytest.param("customers.csv", CUSTOMERS.replace("Luis", "Íñigo").encode("latin-1"),
                  id="csv-no-utf8"),
     pytest.param("orders.csv", ORDERS.encode()[:-20], id="csv-cortado-en-la-ultima-fila"),
+    pytest.param("orders.csv", ORDERS.replace(",EUR,10.00", ",EUR").encode(),
+                 id="csv-con-una-fila-corta-en-mitad"),  # P24
     # Una coma sin comillas desplaza los valores: 10,50 contaría como 10 (docs/review.md, 2).
     pytest.param("orders.csv", ORDERS.replace("EUR,10.00", "EUR,10,50").encode(),
                  id="csv-con-coma-decimal"),
