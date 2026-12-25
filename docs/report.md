@@ -4,8 +4,33 @@ Las secciones siguen el apartado 6 de `assignment.md`. Se completan fase a fase.
 
 ## 1. Decisiones con el agente
 
-_Se completa al final. Las decisiones de KIV-101 están en las
-[Aclaraciones](specs/KIV-101/spec.md#aclaraciones) de la especificación._
+> **Nota.** Además de Claude Code, he utilizado un segundo asistente (Claude, en el chat) como
+> apoyo para revisar las propuestas del agente y redactar algunos prompts. Todas las decisiones las
+> he tomado yo. Un ejemplo es P10: el segundo asistente propuso rechazar los pedidos con un estado
+> desconocido, pero eso contradecía el contrato de `daily_sales` y lo corregimos.
+
+En general, el agente buscó las dudas y presentó opciones, y el responsable decidió. Aquí están las
+decisiones principales. El resto, con sus opciones y motivos, está en las Aclaraciones de
+[KIV-101](specs/KIV-101/spec.md#aclaraciones) y [KIV-102](specs/KIV-102/spec.md#aclaraciones), y en
+las revisiones de los planes de [KIV-101](specs/KIV-101/plan.md#revisión-del-plan) y
+[KIV-102](specs/KIV-102/plan.md#revisión-del-plan). El origen de cada una se ha contrastado con las
+[sesiones exportadas](sessions/).
+
+### Fases 1 y 2: análisis y especificación de KIV-101
+
+| Decisión | Quién propuso qué | Motivo |
+| --- | --- | --- |
+| Quitar del análisis lo que venía de `deliveries/` | Responsable, al revisar el plan del agente, que usaba datos de entregas sin recibir | Los fallos latentes se demuestran con casos sintéticos |
+| Guardar como scripts las comprobaciones del análisis | Responsable. El agente las tenía en comandos sueltos | Cualquiera puede repetirlas |
+| Seguir con Markdown, sin OpenSpec | El agente lo recomendó por sencillez; el responsable lo decidió | La fase 1 ya estaba en Markdown, y no se añade una herramienta en las fases que más puntúan |
+| Reglas de negocio (A1 a D6) | El agente dio opciones y consecuencias sin decidir, como se le pidió. Decidió el responsable. En A3 y de B4 a D6 el motivo lo redactó el agente | Ejemplos: la devolución va al día en que sale el dinero (A1), y se rechaza la que supera el pedido (B2) |
+| Un pedido de un cliente inexistente cuenta en `UNKNOWN` (C3) | El agente lo recomendó en la fase 1; el responsable lo confirmó | No se pierde la venta y el total cuadra |
+| Corregir también las tablas actuales (D7) | El agente recomendó incluir `daily_sales` y dejó `top_customers` como decisión aparte. El responsable incluyó las dos | No puede haber dos brutos distintos |
+| Sustituir `test_gross_matches_source_total` (D8) | El agente lo propuso; el responsable lo aprobó | Suma importes sin convertir y contradice el contrato |
+| Un pedido de importe cero es válido (P6) | El agente propuso rechazarlo. El responsable lo cambió y mantuvo el rechazo para las devoluciones | Puede ser un cupón del 100 % |
+| Un fichero ilegible no detiene el pipeline (P8) | El agente planteó la duda sin recomendar nada. El responsable decidió seguir, con un control y un aviso | Plataforma recibe siempre los ficheros y sabe que están incompletos |
+| Un pedido con estado desconocido sigue el contrato (P10) | El segundo asistente propuso rechazarlo y el responsable lo pidió. El agente lo aplicó y avisó de que era más estricto que el contrato. El responsable rectificó | El contrato lo consume Dirección Comercial y no cambia con este ticket |
+| `acceptance` se ejecuta también sobre `data/inbox/` completo | Responsable, al revisar el plan. El borrador solo usaba los días 1 a 7 | Lo pide el enunciado |
 
 ### Fase 3
 
@@ -13,8 +38,42 @@ _Se completa al final. Las decisiones de KIV-101 están en las
 | --- | --- | --- |
 | El Stop solo bloquea retrocesos, no cualquier test en rojo | El agente ofreció tres opciones (solo retrocesos, tests siempre en verde, sin Stop) y recomendó la primera. El responsable la eligió y añadió la variante: la puerta de commit guarda una foto de qué tests y escenarios pasaban, el Stop compara con esa foto, y todo tiene que funcionar aunque no existan ni la foto ni `acceptance` | "Tests siempre en verde" choca con el paso del TDD en que el test nuevo tiene que fallar. Con la foto, "lo que estaba en verde" tiene una referencia concreta: el último commit aceptado |
 | Commit, tag y push preguntan siempre | El agente lo propuso como recomendado y el responsable lo eligió, frente a "commit libre y tag preguntando" | El responsable ve el mensaje y lo que entra antes de que se cree, además de lo que comprueba la puerta de commit |
-| La foto se guarda en PostToolUse, no al pasar la puerta | Agente, al diseñar `gate.py` | Si el responsable rechaza el commit en la pregunta, la foto no debe moverse |
-| Las órdenes `git commit` solo pasan por la regla de Git de `guard.py` | Agente | Un mensaje que menciona "deliveries" no debe bloquear el commit |
+| La foto se guarda en PostToolUse, no al pasar la puerta | Agente, aprobado por el responsable, al diseñar `gate.py` | Si el responsable rechaza el commit en la pregunta, la foto no debe moverse |
+| Las órdenes `git commit` solo pasan por la regla de Git de `guard.py` | Agente, aprobado por el responsable | Un mensaje que menciona "deliveries" no debe bloquear el commit |
+
+### Fase 4: implementación de KIV-101
+
+| Decisión | Quién propuso qué | Motivo |
+| --- | --- | --- |
+| Enseñar los tests antes de escribir el código | Responsable, desde T2 | Lo esperado se aprueba antes de que exista el código |
+| Casos que la especificación no aclaraba (P11 a P17) | El agente los encontró, casi todos al escribir los tests, y propuso la solución. El responsable los aprobó | Quedan escritos en la especificación, no solo en el código |
+| Un test que deja de ejecutarse es un retroceso | Responsable, al ver que el Stop decía «Sin retrocesos: tests 0/1» | El mensaje parecía bueno sin haber comprobado nada |
+| Retirar un test exige declararlo en el commit | El agente lo propuso y el responsable lo aprobó | La regla anterior habría bloqueado T5, que sustituye un test |
+| `NOT EXISTS` en lugar de `NOT IN` para los pagos | Responsable, al rechazar la edición del agente | `NOT IN` falla si la subconsulta devuelve un nulo, y el plan pedía `EXISTS` |
+| Probar los datos reales con otros identificadores | Responsable | Comprueba que nada depende de cómo son los códigos |
+| Limitar el posible descuadre con caja a 71.00 € | Agente, al redactar la respuesta a Finanzas. El responsable le dio la razón | R-1005 se compensa con su cobro: la especificación lo ponía mal como ejemplo |
+
+### Fase 5: KIV-102
+
+| Decisión | Quién propuso qué | Motivo |
+| --- | --- | --- |
+| Distinguir el formato por los campos (D1) | El agente lo propuso en el análisis de impacto; el responsable lo eligió | No depende de fechas y admite ficheros mezclados |
+| Dos importes distintos se rechazan con `amount_conflict` (D2) | El agente propuso rechazarlos con `invalid_amount`. El responsable eligió un motivo propio | Si se contradicen, no se sabe cuál es el correcto |
+| Ignorar `reason` (D3) | El agente propuso no publicarlo; el responsable lo eligió | Nadie lo ha pedido y puede traer datos personales |
+| Séptimo control de calidad (D4) | El agente propuso vigilar solo el importe. El responsable lo amplió a todos los campos obligatorios | El cambio de formato pasó con todos los controles en verde |
+| Entre dos formatos gana la última copia (D5) | El agente lo propuso; el responsable lo eligió | Es la regla que ya existía (R6) |
+| Un importe vacío cuenta como ausente (Q5) | El agente planteó la duda; el responsable decidió | Un campo vacío no trae valor |
+
+### Fase 6: revisión
+
+| Decisión | Quién propuso qué | Motivo |
+| --- | --- | --- |
+| Un subagente `revisor` que no puede editar | El agente sugirió revisar con un subagente. El segundo asistente propuso dejarlo definido en el proyecto y solo con lectura, y el responsable lo decidió. El agente eligió Read, Grep y Glob | La revisión se puede repetir y no depende de quien escribió el código |
+| Ronda 1: avisar si un CSV no acaba en salto de línea, corregir la moneda repetida y contrastar `rejected.csv` con su contrato | El agente proponía solo documentar los tres casos. El segundo asistente propuso estos cambios y el responsable los decidió. Para la moneda, el agente dio tres opciones y el responsable eligió usar la última fila, con un aviso | Un fichero cortado no pasa en silencio, el neto cuadra y el importe rechazado se ve como llegó |
+| Ronda 2: no endurecer más los hooks y confiar en los permisos para `.env` | El agente proponía añadir reglas para leer `.env`. El segundo asistente propuso parar y el responsable lo decidió | Cada parche abría otro hueco |
+| No hacer una tercera ronda completa | El agente lo propuso y el responsable lo confirmó | Las regresiones estaban en `guard.py`, y solo se comprobó ese fichero |
+
+Las decisiones sobre cada hallazgo están en la [sección 6](#6-revisión).
 
 ## 2. Configuración del agente
 
@@ -842,7 +901,43 @@ Las cifras del 1 al 7 de septiembre no cambian, y tampoco `daily_sales` ni `top_
 
 ## 6. Revisión
 
-_Fase 6._
+El detalle, hallazgo a hallazgo, está en [`review.md`](review.md).
+
+**Cómo se hizo.** El subagente `revisor`, que solo puede leer y no vio la sesión que escribió el
+código, contrastó el proyecto con las especificaciones. La sesión principal comprobó cada hallazgo y
+propuso qué hacer, y el responsable decidió. La segunda ronda revisó solo los cambios de la primera.
+
+| | Ronda 1: todo el proyecto | Ronda 2: los cambios |
+| --- | ---: | ---: |
+| Hallazgos | 19 | 12 |
+| Gravedad alta / media / baja | 6 / 7 / 6 | 4 / 4 / 4 |
+| Corregidos | 15 | 9 |
+| Corregidos en parte | 0 | 1 |
+| Documentados, sin corregir | 4 | 2 |
+
+No hubo hallazgos críticos y ninguno se rechazó: todos eran ciertos.
+
+**Lo más importante:**
+- **Ventas perdidas o mal leídas sin aviso.** Una coma decimal sin comillas (`10,50`) contaba como
+  10.00. El primer arreglo no cubría los CSV con columnas extra, y lo encontró la segunda ronda.
+  Ahora el fichero se descarta con un aviso.
+- **Entradas que detenían el pipeline:** un carácter Unicode inválido en `refunds.json` y un
+  `fx_rates.csv` con BOM.
+- **Puertas que se podían saltar sin querer,** como `git -C . commit`.
+- **Tres regresiones en los hooks,** causadas por los arreglos de la primera ronda.
+
+**Qué cambió el responsable.** Estos cambios partieron del segundo asistente y los decidió el
+responsable. En la primera ronda: añadir un aviso para los CSV que no acaban en salto de línea,
+corregir la moneda repetida y contrastar con el contrato el redondeo de `rejected.csv`. El agente
+proponía solo documentar los tres casos. En la segunda: no endurecer más los hooks, que son una
+barrera contra errores y no seguridad completa, y confiar en los permisos para el `.env`.
+
+**Resultado.** Las cifras de los datos recibidos no cambian. La suite pasó de 737 a 866 tests,
+`acceptance` sigue en 58 de 58 y se detectan las 37 roturas de `mutants.py`.
+
+**Límites.** El revisor usa el mismo modelo que escribió el código y no revisó el historial de Git ni
+las sesiones. Los cambios de la segunda ronda no han pasado por otra revisión independiente. Además,
+los tres avisos nuevos solo salen por pantalla: ningún control de `quality_report.json` los recoge.
 
 ## 7. Qué harías distinto
 
