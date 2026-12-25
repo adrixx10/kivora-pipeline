@@ -13,7 +13,9 @@ salieron de la primera (de `27d0717` a `a02ed07`)._
    ejecutar. El 8, el 9 y el 19 se comprobaron leyendo; el 10 y el 18, con la
    [documentación de permisos](https://code.claude.com/docs/en/permissions) de Claude Code.
 3. **Decisión.** El agente propuso qué hacer con cada uno y decidió el responsable, que cambió
-   cuatro propuestas (1, 16, 17 y la comprobación previa del 10 y el 18).
+   cuatro propuestas (1, 16, 17 y la comprobación previa del 10 y el 18). Los cambios del 1, el 16 y
+   el 17, y no endurecer más los hooks en la segunda ronda, partieron de un segundo asistente
+   (Claude, en el chat) y los decidió el responsable.
 4. **Aplicación.** Un commit por hallazgo. Cada cambio de comportamiento tiene un test que falló
    antes de cambiar el código.
 5. **Segunda ronda.** El mismo subagente, otra vez sin contexto, revisó esos cambios con el diff y
