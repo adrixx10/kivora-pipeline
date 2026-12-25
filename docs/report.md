@@ -94,6 +94,7 @@ una protección que no depende de que el agente se acuerde.
 | `revisor` (fase 6) | `.claude/agents/revisor.md`, solo con Read, Grep y Glob | Subagente |
 | `.ignore` | Raíz: saca `deliveries/` de Grep y Glob | Aislamiento |
 | Instrucciones | `CLAUDE.md`, sección "Configuración del agente" | Instrucción |
+| Otras herramientas (fase 6) | `AGENTS.md` | Instrucción |
 
 **Permisos.**
 - **Sin preguntar:** las tareas del proyecto, la orden de Plataforma, los scripts de
@@ -204,6 +205,28 @@ daría una mirada independiente, y la lectura completa llenaría su contexto.
 
 **Qué no cubre.** Usa el mismo modelo que la sesión (`model: inherit`), así que puede
 compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable.
+
+### Ampliación: `AGENTS.md`
+
+Añadida en la fase 6.
+
+**Qué problema resuelve.** Otras herramientas buscan `AGENTS.md` y no tienen por qué leer
+`CLAUDE.md` ni aplicar `.claude/`. Sin él, otro agente podría trabajar sin conocer las reglas y sin
+que nada lo parase.
+
+**Por qué no repite `CLAUDE.md`.** Dos copias acaban diciendo cosas distintas. `AGENTS.md` remite a
+`CLAUDE.md` y solo añade qué protecciones faltan y qué hacer en su lugar. Según la
+[documentación de Claude Code](https://code.claude.com/docs/en/memory), «By default, Claude reads
+`AGENTS.md` only when you have no `CLAUDE.md` in your working directory or above it»: por defecto
+solo lo lee si no hay un `CLAUDE.md` en la carpeta de trabajo ni por encima. Es lo que dice la
+documentación (consultada el 2026-12-25); no se ha comprobado en este proyecto.
+
+**Alternativas descartadas.** Pasar el contenido a `AGENTS.md` e importarlo desde `CLAUDE.md` es lo
+que recomienda esa misma página, pero dejaría casi vacío un entregable que se evalúa en su ruta. Un
+enlace simbólico da problemas en Windows.
+
+**Qué no cubre.** Son instrucciones, no protecciones, y dependen de que la herramienta abra
+`CLAUDE.md`. No se ha probado con otra herramienta.
 
 ### Qué no cubren
 
