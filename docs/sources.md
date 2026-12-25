@@ -91,8 +91,13 @@ UTF-8, no tiene las columnas esperadas, trae una fila con más o menos campos qu
 - el programa muestra un aviso con su nombre y termina con código 0;
 - falla el control `all_input_files_readable` de `output/quality_report.json`.
 
-Las cifras de esa ejecución están incompletas. Un CSV cortado justo al final de una fila no
-se puede distinguir de uno completo.
+Las cifras de esa ejecución están incompletas.
+
+**Un CSV cortado no siempre se detecta.** Si el corte cae dentro del último valor de la última
+fila (`125.50` queda en `12`), la fila parece completa y se usa. Como la tienda termina cada
+CSV con un salto de línea, su falta se avisa al ejecutar (`no acaba en salto de línea`), pero el
+fichero no se descarta y ningún control falla. Un corte justo después de un salto de línea no
+se puede distinguir de un fichero completo.
 
 ## `data/reference/fx_rates.csv`
 

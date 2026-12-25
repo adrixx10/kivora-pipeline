@@ -69,11 +69,14 @@ def load_inbox(conn, inbox):
     """One raw_<source> table per source, with the day folder and the position in the file.
 
     A file that cannot be read whole adds no rows: its name goes to `unreadable_files`.
+    A CSV without a final newline may have lost the end of its last value: it is loaded, and
+    noted in `unterminated_files`.
     A refund without a required field is loaded, and noted in `incomplete_refunds`.
     """
     for source, columns in SOURCES.items():
         _create(conn, f"raw_{source}", columns, position=True)
     _create(conn, "unreadable_files", ["name"])
+    _create(conn, "unterminated_files", ["name"])
     _create(conn, "incomplete_refunds", [], position=True)
     days = sorted(p for p in Path(inbox).iterdir() if p.is_dir())
     for day in days:
@@ -87,6 +90,9 @@ def load_inbox(conn, inbox):
                 conn.execute("INSERT INTO unreadable_files VALUES (?)",
                              [f"{day.name}/{path.name}"])
                 continue
+            if path.suffix == ".csv" and not path.read_bytes().endswith(b"\n"):
+                conn.execute("INSERT INTO unterminated_files VALUES (?)",
+                             [f"{day.name}/{path.name}"])
             placeholders = ", ".join("?" for _ in range(len(columns) + 2))
             conn.executemany(f"INSERT INTO raw_{source} VALUES ({placeholders})",
                              [[*row, day.name, n] for n, row in enumerate(rows, start=1)])

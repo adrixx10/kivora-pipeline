@@ -49,10 +49,13 @@ def run(inbox, reference, out):
         quality.write_report(conn, out / "quality_report.json")
         sales = conn.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
         unreadable = conn.execute("SELECT name FROM unreadable_files ORDER BY name").fetchall()
+        unterminated = conn.execute("SELECT name FROM unterminated_files ORDER BY name").fetchall()
     finally:
         conn.close()
     for (name,) in unreadable:
         print(f"AVISO: {name} falta o no se puede leer; no se usa ninguna de sus filas")
+    for (name,) in unterminated:
+        print(f"AVISO: {name} no acaba en salto de línea; se usa, pero puede estar cortado")
     print(f"Días procesados: {len(days)} ({days[0]} .. {days[-1]})" if days else "Sin días.")
     print(f"Ventas: {sales}")
     print(f"Salida en {out}/: " + ", ".join(

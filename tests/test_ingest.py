@@ -239,6 +239,31 @@ def test_every_unreadable_file_is_named(inbox, load, tmp_path, capsys):
     assert all(name in output for name in names)
 
 
+# --- CSV sin salto de línea final: puede estar cortado (P19) -----------------------------
+
+@pytest.mark.parametrize("cut, last_amount", [(1, "20.00"), (4, "20")],
+                         ids=["completo", "cortado-en-el-importe"])
+def test_csv_without_final_newline_is_used_with_a_warning(inbox, load, tmp_path, capsys, cut,
+                                                          last_amount):
+    replace_file(inbox, "orders.csv", ORDERS.encode()[:-cut])
+    query = load()
+    assert query("SELECT total_amount FROM raw_orders WHERE _day = '2026-12-16' "
+                 "ORDER BY _row") == [("10.00",), (last_amount,)]
+    assert query("SELECT * FROM unreadable_files") == []
+    code, output = run_pipeline(inbox, tmp_path, capsys)
+    warnings = [line for line in output.splitlines() if line.startswith("AVISO")]
+    assert code == 0
+    assert len(warnings) == 1
+    assert f"{DAY_2}/orders.csv no acaba en salto de línea" in warnings[0]
+
+
+def test_no_warning_if_every_csv_ends_in_newline(inbox, tmp_path, capsys):
+    """También con saltos de Windows. A refunds.json no le hace falta: cortado no se lee."""
+    replace_file(inbox, "orders.csv", ORDERS.replace("\n", "\r\n").encode())
+    _, output = run_pipeline(inbox, tmp_path, capsys)
+    assert "AVISO" not in output
+
+
 # --- Entrada intacta (R22) ----------------------------------------------------
 
 def test_input_is_not_modified(inbox, tmp_path, capsys):

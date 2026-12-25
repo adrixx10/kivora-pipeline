@@ -669,6 +669,7 @@ los de T6, T7 y T9; las demás, en la revisión de la fase 6
 | P16 | ¿Y si la última copia de una devolución tiene un valor imposible? | Rechazar la devolución / usar la copia anterior | Rechazarla; no se usa la anterior | Es la lectura literal de R6 y el mismo criterio que en los pedidos (P3): la copia anterior está desfasada | Ninguno: `tests/test_refunds.py` |
 | P17 | ¿Cómo cuenta diferencias `all_refunds_used_or_rejected`? | Restar los totales / comparar cada `refund_id` | Comparar cada `refund_id` | Con los totales, una devolución perdida y otra contada dos veces se compensarían y el control pasaría. `explore.py` resta totales; con los datos reales el resultado es el mismo | Ninguno: `tests/test_quality.py` |
 | P18 | ¿Y si una fila de un CSV trae más campos que la cabecera (`10,50` sin comillas)? | Fichero ilegible / rechazar solo la fila / aceptarla | Fichero ilegible, como con las filas cortas | Los valores quedan desplazados: `10,50` contaría como 10.00 sin que nadie lo supiera | Ninguno: `tests/test_ingest.py` |
+| P19 | ¿Y si un CSV no acaba en salto de línea? | Ilegible / usarlo con un aviso / no decir nada | Usarlo, con un aviso al ejecutar. Ningún control falla | Puede estar cortado dentro del último importe (`125.50` queda en `12`), pero también puede estar completo: descartarlo perdería un día entero | Ninguno: `tests/test_ingest.py` |
 
 ### Consecuencias
 
