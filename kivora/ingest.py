@@ -31,9 +31,13 @@ def _parse_csv(text, columns):
     reader = csv.DictReader(io.StringIO(text, newline=""))
     if not set(columns) <= set(reader.fieldnames or []):
         raise ValueError("missing columns")
-    rows = [[row[c] for c in columns] for row in reader]
-    if any(None in row for row in rows):
-        raise ValueError("incomplete row")  # the file was cut
+    rows = []
+    for record in reader:
+        row = [record[c] for c in columns]
+        # DictReader fills what is missing with None, and keeps what is left over under None.
+        if None in row or None in record:
+            raise ValueError("wrong number of fields")  # a cut file, or a comma out of place
+        rows.append(row)
     return rows, []
 
 

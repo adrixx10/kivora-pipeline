@@ -84,7 +84,8 @@ rechazan hasta que se adapte el pipeline.
 ## Ficheros que faltan o no se pueden leer
 
 `refunds.json` es el único que puede faltar. Si falta otro, o si alguno está cortado, no es
-UTF-8, no tiene las columnas esperadas o no es una lista de objetos:
+UTF-8, no tiene las columnas esperadas, trae una fila con más o menos campos que la cabecera
+(por ejemplo, `10,50` sin comillas) o no es una lista de objetos:
 
 - no se usa **ninguna** de sus filas, y el resto de ficheros se procesa igual;
 - el programa muestra un aviso con su nombre y termina con código 0;

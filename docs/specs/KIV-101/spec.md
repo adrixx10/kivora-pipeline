@@ -161,7 +161,8 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
   no se usa ninguna de sus filas y el resto se procesa. El control
   `all_input_files_readable` falla, la salida del programa muestra un aviso con
   el nombre de cada fichero y el código de salida es 0. Es ilegible si no es
-  UTF-8, si le faltan columnas (CSV), si no es una lista JSON válida
+  UTF-8, si le faltan columnas o alguna fila tiene más o menos campos que la cabecera
+  (CSV, P18), si no es una lista JSON válida
   (`refunds.json`) o si falta, salvo `refunds.json` (R10). Una lista JSON con algún
   elemento que no es un objeto tampoco es válida: el fichero entero es ilegible (P11).
 
@@ -621,7 +622,8 @@ con `"passed": false` y su número de registros, y el código de salida es 0.
 
 Todas están decididas. P1 a P10 surgieron al escribir los requisitos; P11 a
 P14, al escribir los tests de T2 a T4; P15 a P17, al escribir
-los de T6, T7 y T9.
+los de T6, T7 y T9; las demás, en la revisión de la fase 6
+([`docs/review.md`](../../review.md)).
 
 | Código | Pregunta | Opciones | Decisión | Motivo | Escenarios |
 | --- | --- | --- | --- | --- | --- |
@@ -666,6 +668,7 @@ los de T6, T7 y T9.
 | P15 | ¿Puede aparecer `UNKNOWN` en `top_customers`? | Sí, como un cliente más / excluirlo | Sí, y puede ocupar una de las 10 plazas | R19 no lo excluye y sus ventas son reales (P5). Agrupa todas las ventas sin `customer_id`: no es un cliente concreto | Ninguno: `tests/test_top_customers.py` |
 | P16 | ¿Y si la última copia de una devolución tiene un valor imposible? | Rechazar la devolución / usar la copia anterior | Rechazarla; no se usa la anterior | Es la lectura literal de R6 y el mismo criterio que en los pedidos (P3): la copia anterior está desfasada | Ninguno: `tests/test_refunds.py` |
 | P17 | ¿Cómo cuenta diferencias `all_refunds_used_or_rejected`? | Restar los totales / comparar cada `refund_id` | Comparar cada `refund_id` | Con los totales, una devolución perdida y otra contada dos veces se compensarían y el control pasaría. `explore.py` resta totales; con los datos reales el resultado es el mismo | Ninguno: `tests/test_quality.py` |
+| P18 | ¿Y si una fila de un CSV trae más campos que la cabecera (`10,50` sin comillas)? | Fichero ilegible / rechazar solo la fila / aceptarla | Fichero ilegible, como con las filas cortas | Los valores quedan desplazados: `10,50` contaría como 10.00 sin que nadie lo supiera | Ninguno: `tests/test_ingest.py` |
 
 ### Consecuencias
 
