@@ -245,6 +245,12 @@ def test_powershell_asks_and_denies_the_same_as_bash(kind):
     assert permission_rules(kind, "Bash") == permission_rules(kind, "PowerShell")
 
 
+def test_no_allow_rule_is_hidden_by_an_ask_rule():
+    """`ask` se evalúa antes que `allow`, aunque sea menos específica (docs/review.md, 18)."""
+    asked = tuple(rule[:-1] for rule in permission_rules("ask", "Bash") if rule.endswith(" *"))
+    assert [rule for rule in permission_rules("allow", "Bash") if rule.startswith(asked)] == []
+
+
 # ---------------------------------------------------------------------------
 # Repositorio temporal y sustitutos de pytest y acceptance
 

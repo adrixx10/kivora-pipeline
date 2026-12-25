@@ -19,7 +19,6 @@
       "Bash(git log *)",
       "Bash(git show *)",
       "Bash(git add *)",
-      "Bash(git tag -l *)",
       "Bash(git tag)",
       "Bash(git rev-parse *)"
     ],
