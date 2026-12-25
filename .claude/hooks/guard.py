@@ -248,7 +248,14 @@ def _check_shell(command, root, cwd):
         if not _allowed_target(target, root):
             return 4, f"no se escriben ficheros con redirecciones (`> {target}`): usa Edit/Write para que el responsable vea el diff"
 
+    outer, closed = [], 0  # carpetas de fuera de cada paréntesis abierto, y los que cerró la orden anterior
     for segment in map(_without_redirections, _segments(command)):
+        for _ in range(min(closed, len(outer))):
+            cwd = outer.pop()
+        masked = _mask(segment)
+        opened = masked.count("(") - masked.count(")")
+        outer += [cwd] * opened
+        closed = max(0, -opened)
         tokens = _tokens(segment)
         if not tokens:
             continue

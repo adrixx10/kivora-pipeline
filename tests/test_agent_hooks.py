@@ -105,6 +105,9 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "cp /tmp/x.py kivora/refunds.py", 4),
     ("Bash", "command", "mv /tmp/x.py /proyecto/kivora/refunds.py", 4),
     ("PowerShell", "command", "Copy-Item C:\\Temp\\x.py -Destination kivora\\refunds.py -Force", 4),
+    # El cd de un paréntesis termina con él (docs/review.md, ronda 2, 5).
+    ("Bash", "command", "(cd /tmp && ls) && cp /tmp/x.py kivora/refunds.py", 4),
+    ("Bash", "command", "cd data && (cd /tmp && ls $(pwd)) && rm -rf inbox", 2),
     # Una redirección no es el destino de la copia (docs/review.md, ronda 2, 4).
     ("Bash", "command", "cp /tmp/x.py kivora/refunds.py 2> /dev/null", 4),
     ("Bash", "command", "cp /tmp/x.csv data/inbox/x.csv 2>/dev/null", 2),
@@ -193,6 +196,8 @@ def test_guard_understands_windows_paths():
     "cd data/inbox && cp 2026-09-01/orders.csv /tmp/orders.csv",
     "cd /tmp/prueba && cp a.py b.py && rm a.py",
     "cp output/daily_sales.csv output/antes.csv",
+    "(cd data/inbox && ls) && rm -f output/x.txt",
+    "(cd data/inbox && (cd 2026-09-01 && ls)); rm -f output/x.txt",
     "cp output/daily_sales.csv /tmp/a.csv 2>/dev/null",
     "cp output/daily_sales.csv /tmp/a.csv 2>&1 | tail -1",
     "cp output/daily_sales.csv /tmp/a.csv &> /dev/null",
