@@ -941,4 +941,14 @@ los tres avisos nuevos solo salen por pantalla: ningún control de `quality_repo
 
 ## 7. Qué harías distinto
 
-_Fase 6._
+**1. Activar siempre el modo plan al empezar.** En la fase 1 abrí una primera sesión sin plan mode,
+pero la descarté y empecé otra antes de que el agente hiciera nada; la sesión exportada es la
+segunda. La fase 2 también la empecé sin plan mode. No se rompió nada, pero fue suerte. La próxima
+vez lo activaría siempre al empezar, para ver el plan antes de que el agente toque nada.
+
+**2. Cortar antes las sesiones.** Dejé que el contexto llegara al 76 % y al 89 %. La próxima vez
+cortaría hacia el 60 %, al terminar cada bloque, con `STATUS.md` y una sesión nueva.
+
+**3. Lanzar antes el revisor.** El revisor llegó tarde: los huecos de los hooks venían de la fase 3,
+y la segunda ronda encontró regresiones de los arreglos. Lo lanzaría al terminar cada fase con
+código y también después de los arreglos.
