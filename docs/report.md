@@ -32,6 +32,7 @@ una protección que no depende de que el agente se acuerde.
 | `guard.py` | `.claude/hooks/guard.py`, en PreToolUse | Hook |
 | `gate.py` | `.claude/hooks/gate.py`, en PreToolUse, PostToolUse y Stop | Hook |
 | `cerrar-tarea` | `.claude/skills/cerrar-tarea/SKILL.md` | Skill |
+| `revisor` (fase 6) | `.claude/agents/revisor.md`, solo con Read, Grep y Glob | Subagente |
 | `.ignore` | Raíz: saca `deliveries/` de Grep y Glob | Aislamiento |
 | Instrucciones | `CLAUDE.md`, sección "Configuración del agente" | Instrucción |
 
@@ -112,6 +113,34 @@ asegura que nada retrocede, y el skill que se ha hecho lo que la tarea prometía
 lista en cada tarea, y una vuelta sin registrar ya no se puede reconstruir. El skill la
 fija igual para todo el equipo, la puede invocar el responsable (`/cerrar-tarea KIV-102 T5`) o
 el propio agente, y solo ocupa contexto cuando se usa.
+
+### Mecanismo 3: subagente `revisor`
+
+Añadido en la fase 6.
+
+**Qué problema resuelve.** La fase 6 pide un revisor distinto de la sesión que escribió el
+código. Quien lo escribió tiende a dar por buenas sus propias decisiones, y los tests en
+verde no detectan lo que nadie pensó en probar. El subagente empieza sin ver la
+conversación y contrasta el proyecto con las especificaciones, no con lo que se le cuente.
+
+**Por qué un subagente.** Un hook solo aplica reglas fijas, y encontrar un requisito
+incumplido pide criterio. Un skill da instrucciones, pero por sí solo se ejecuta en la
+misma sesión, con su contexto. El subagente aporta las dos cosas que hacen falta: contexto
+propio y una lista de herramientas propia.
+
+**Por qué solo Read, Grep y Glob.** Que no pueda editar ni hacer commits no depende de una
+instrucción: no tiene con qué. Se dejó fuera Bash, que permitiría escribir. A cambio, no
+puede ejecutar los tests ni el pipeline: separa lo "confirmado" leyendo de lo "por
+comprobar", que se reproduce después desde la sesión principal. Tampoco lleva `memory`,
+que activaría herramientas de escritura.
+
+**Qué aporta frente a pedírselo al agente.** Las instrucciones quedan versionadas y la
+revisión se puede repetir igual: misma referencia, misma escala de gravedad y mismo formato
+de hallazgos, que pasa a `docs/review.md`. Pedírselo a la sesión que escribió el código no
+daría una mirada independiente, y la lectura completa llenaría su contexto.
+
+**Qué no cubre.** Usa el mismo modelo que la sesión (`model: inherit`), así que puede
+compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable.
 
 ### Qué no cubren
 
