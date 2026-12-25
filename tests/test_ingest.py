@@ -78,11 +78,11 @@ def rows_per_file(query):
             for day, count in query(f"SELECT _day, COUNT(*) FROM raw_{source} GROUP BY _day")}
 
 
-def run_pipeline(inbox, tmp_path, capsys):
+def run_pipeline(inbox, tmp_path, capsys, rates="EUR,1.0\n"):
     """Ejecuta el programa: (código de salida, lo que muestra)."""
     reference = tmp_path / "reference"
     reference.mkdir()
-    (reference / "fx_rates.csv").write_text("currency,rate_to_eur\nEUR,1.0\n", encoding="utf-8")
+    (reference / "fx_rates.csv").write_text("currency,rate_to_eur\n" + rates, encoding="utf-8")
     code = main(["--inbox", str(inbox), "--reference", str(reference),
                  "--out", str(tmp_path / "out")])
     captured = capsys.readouterr()
@@ -290,6 +290,31 @@ def test_no_warning_if_every_csv_ends_in_newline(inbox, tmp_path, capsys):
     replace_file(inbox, "orders.csv", ORDERS.replace("\n", "\r\n").encode())
     _, output = run_pipeline(inbox, tmp_path, capsys)
     assert "AVISO" not in output
+
+
+# --- Moneda repetida en fx_rates.csv (P22) ----------------------------------------------
+
+@pytest.mark.parametrize("rates, gross, refunded, warned", [
+    ("GBP,1.17\nEUR,1.0\nGBP,2.00\n", "20.00", "8.00", True),
+    ("GBP,2.00\nGBP,1.17\nGBP,2.00\n", "20.00", "8.00", True),
+    ("GBP,2.00\nGBP,2.0\n", "20.00", "8.00", False),  # el mismo tipo: nada que avisar
+], ids=["dos-tipos", "vuelve-al-primero", "mismo-tipo"])
+def test_repeated_currency_uses_the_last_rate_for_orders_and_refunds(
+        inbox, tmp_path, capsys, rates, gross, refunded, warned):
+    for day in (DAY_1, DAY_2):
+        (inbox / day / "orders.csv").write_text(
+            "".join(ORDERS.replace("EUR", "GBP").splitlines(keepends=True)[:2]), encoding="utf-8")
+        (inbox / day / "refunds.json").write_text(
+            json.dumps([{**json.loads(REFUNDS)[0], "currency": "GBP"}]), encoding="utf-8")
+    code, output = run_pipeline(inbox, tmp_path, capsys, rates)
+    assert code == 0
+    metrics = (tmp_path / "out" / "daily_customer_metrics.csv").read_text(encoding="utf-8")
+    assert metrics.splitlines()[1:] == [
+        f"2026-12-15,C1,ES,1,{gross},0.00,{gross},0,2026-12-15",
+        f"2026-12-16,C1,ES,0,0.00,{refunded},-{refunded},1,2026-12-15"]
+    warnings = [line for line in output.splitlines() if line.startswith("AVISO")]
+    assert len(warnings) == warned
+    assert all("GBP" in line and "fx_rates.csv" in line for line in warnings)
 
 
 # --- Entrada intacta (R22) ----------------------------------------------------

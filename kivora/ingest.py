@@ -5,6 +5,8 @@ import io
 import json
 from pathlib import Path
 
+from kivora.values import same_amount
+
 SOURCES = {
     "orders": ["order_id", "customer_id", "created_at", "updated_at", "status",
                "currency", "total_amount"],
@@ -107,8 +109,19 @@ def load_inbox(conn, inbox):
 
 
 def load_reference(conn, reference):
+    """One rate per currency: the last one, if it is repeated.
+
+    A currency with different rates is noted in `conflicting_rates`.
+    """
     _create(conn, "ref_fx_rates", ["currency", "rate_to_eur"])
+    _create(conn, "conflicting_rates", ["currency"])
+    rates, conflicting = {}, set()
     with open(Path(reference) / "fx_rates.csv", encoding="utf-8", newline="") as fh:
-        rows = [[row["currency"], row["rate_to_eur"]] for row in csv.DictReader(fh)]
-    conn.executemany("INSERT INTO ref_fx_rates VALUES (?, ?)", rows)
+        for row in csv.DictReader(fh):
+            currency, rate = row["currency"], row["rate_to_eur"]
+            if currency in rates and not same_amount(rates[currency] or "", rate or ""):
+                conflicting.add(currency)
+            rates[currency] = rate
+    conn.executemany("INSERT INTO ref_fx_rates VALUES (?, ?)", rates.items())
+    conn.executemany("INSERT INTO conflicting_rates VALUES (?)", [[c] for c in conflicting])
     conn.commit()

@@ -107,3 +107,6 @@ Tabla fija de tipos de cambio a euros.
 | --- | --- |
 | `currency` | Moneda (ISO 4217) |
 | `rate_to_eur` | Euros por unidad de la moneda: `importe_eur = importe × rate_to_eur` |
+
+Cada moneda debería aparecer una vez. Si se repite, se usa la última fila, y si los tipos son
+distintos el programa muestra un aviso.
