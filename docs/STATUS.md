@@ -10,13 +10,21 @@ memoria completa, el `README.md`, la ampliación [`AGENTS.md`](../AGENTS.md) y e
 en su [ticket](tickets/KIV-102.md#actualización-tras-la-revisión-final). Solo falta exportar la
 última sesión y crear el tag.
 
-Comprobación final, repetida en un clon limpio salvo `mutants.py`:
+Comprobación final, con el commit `9b2078f`:
 
+- `uv run python tasks.py run`: 10 días, 213 ventas y ningún aviso.
 - `uv run python tasks.py acceptance`: 46 de 46 (KIV-101) y 12 de 12 (KIV-102) en verde.
 - `uv run python tasks.py test`: 866 tests en verde.
 - `uv run python tasks.py check`: sin avisos; pasan los siete controles.
 - `uv run python docs/specs/KIV-101/mutants.py`: 26 de 26 roturas detectadas.
 - `uv run python docs/specs/KIV-102/mutants.py`: 11 de 11.
+- Clon limpio de `cf3a754`: `run`, `test`, `check` y `acceptance` terminan con 0. Desde entonces solo
+  ha cambiado documentación.
+- Documentos: 112 enlaces internos, ninguno roto. Los entregables están en su ruta.
+- Tags `phase-1` a `phase-5`: en orden, en `master` y subidos.
+- `data/inbox/` y `data/reference/`: ningún fichero modificado desde que se recibió.
+- Secretos: ninguno en los ficheros ni en su historia, buscando por patrones y sin mirar
+  `deliveries/`, que el agente no lee.
 
 En cada tarea, el agente enseña los tests (o los borradores, si son textos) y espera la
 aprobación antes de seguir.
@@ -92,7 +100,7 @@ que está **preparado y pendiente de enviar**.
 - **KIV-102:** D1 a D5 y Q1 a Q5, en las
   [Aclaraciones](specs/KIV-102/spec.md#aclaraciones) de su especificación.
 - **Markdown y no OpenSpec:** la fase 1 ya está en Markdown, y no se añade una
-  herramienta nueva en las fases que más puntúan.
+  herramienta nueva para las fases siguientes.
 - **La rama es `master`,** la de la plantilla, aunque el enunciado hable de `main`.
 - **Señal de parada:** cada commit aceptado guarda una foto de qué tests y escenarios
   pasaban, y el commit y el Stop solo bloquean si algo que estaba en verde falla. Desde
