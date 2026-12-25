@@ -668,6 +668,8 @@ lo para la regla 5.
     Comercial en [`tickets/KIV-101-aviso-comercial.md`](tickets/KIV-101-aviso-comercial.md).
   - El "antes" del aviso sale de ejecutar el código del tag `phase-3` sobre los mismos siete
     días. La diferencia se desglosó pedido a pedido y las causas suman el total.
+  - El aviso queda **preparado y pendiente de enviar** por el responsable. No hay un cuadro de
+    mando real con el que contrastar las cifras de "antes" (nota de la fase 6).
   - Corregida la consecuencia sobre caja en `spec.md`, en su propio commit (`96ea8d5`).
   - Tabla de trazabilidad, en la sección 4. El código y los tests no se han tocado.
 - **Escenarios:** siguen los 46 en verde, de 46. El plan no anunciaba ninguno nuevo.

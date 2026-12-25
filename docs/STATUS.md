@@ -5,8 +5,12 @@ _Actualizado: 2026-12-25._
 ## Fase actual
 
 Fase 6 (revisar y cerrar), en curso. Hecha la [revisión](review.md), en dos rondas del
-subagente `revisor`: 19 hallazgos del proyecto y 12 de los cambios de la primera. Falta completar
-la memoria y el `README.md`.
+subagente `revisor`: 19 hallazgos del proyecto y 12 de los cambios de la primera. También están la
+memoria completa, el `README.md`, la ampliación [`AGENTS.md`](../AGENTS.md) y el aviso a Plataforma
+en su [ticket](tickets/KIV-102.md#actualización-tras-la-revisión-final). Solo falta exportar la
+última sesión y crear el tag.
+
+Comprobación final, repetida en un clon limpio salvo `mutants.py`:
 
 - `uv run python tasks.py acceptance`: 46 de 46 (KIV-101) y 12 de 12 (KIV-102) en verde.
 - `uv run python tasks.py test`: 866 tests en verde.
@@ -76,7 +80,8 @@ aprobación antes de seguir.
   - T9: respuesta a Plataforma y Finanzas en el ticket.
 
 El pipeline ya genera todo lo que piden KIV-101 y KIV-102. No debe ponerse en marcha hasta
-que el responsable envíe el aviso a Dirección Comercial.
+que el responsable envíe el [aviso](tickets/KIV-101-aviso-comercial.md) a Dirección Comercial,
+que está **preparado y pendiente de enviar**.
 
 ## Decisiones tomadas
 
@@ -105,21 +110,12 @@ Ninguna.
 
 Para cerrar `phase-6`, en este orden:
 
-1. **Completar la memoria** ([`report.md`](report.md)):
-   - sección 1, decisiones con el agente: ahora solo tiene las de la fase 3;
-   - sección 6, resumen de [`review.md`](review.md);
-   - sección 7, qué harías distinto: las ideas las da el responsable.
-2. **Actualizar `README.md`:** cómo se trabaja en el proyecto con el agente, y repasar el resto.
-3. **Avisar a Plataforma,** en su [ticket](tickets/KIV-102.md), de los tres avisos que solo salen
-   por pantalla y que ningún control de `quality_report.json` recoge:
-   - un CSV no acaba en salto de línea y puede estar cortado (P19);
-   - `fx_rates.csv` trae varios tipos para una moneda (P22);
-   - una carpeta de `--inbox` no es una fecha `AAAA-MM-DD` (P25).
-4. **Sesiones:** comprobar que las de `docs/sessions/` no tienen secretos ni datos personales, y
-   exportar la de la fase 6 con `/export` (responsable), sin editarla.
-5. **Tag `phase-6`** en el último commit, y subir `master` y los tags.
+1. **Exportar la última sesión** con `/export` (responsable), sin editarla; comprobar que no tiene
+   secretos ni datos personales, y hacer su commit.
+2. **Tag `phase-6`** en ese commit, y subir `master` y los tags.
 
 Aparte, antes de poner en marcha el pipeline:
 
-- **Enviar el [aviso](tickets/KIV-101-aviso-comercial.md) a Dirección Comercial** (responsable),
-  después de contrastar sus cifras de "antes" con el cuadro de mando real.
+- **Enviar el [aviso](tickets/KIV-101-aviso-comercial.md) a Dirección Comercial** (responsable).
+  Está preparado. No hay un cuadro de mando real con el que contrastar sus cifras de "antes": salen
+  de ejecutar el código del tag `phase-3` con los mismos siete días.
