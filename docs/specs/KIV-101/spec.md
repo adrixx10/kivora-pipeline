@@ -674,6 +674,7 @@ los de T6, T7 y T9; las demás, en la revisión de la fase 6
 | P21 | ¿Y si un fichero UTF-8 empieza por BOM? | Leerlo sin él / ilegible | Leerlo sin él | Es UTF-8 y tiene sus columnas, así que R24 no lo hace ilegible. Es lo que guarda Excel como «CSV UTF-8» | Ninguno: `tests/test_ingest.py` |
 | P22 | ¿Y si `fx_rates.csv` repite una moneda? | La última fila / tratarla como desconocida / detener | Pedidos y devoluciones usan la última fila. Si los tipos son distintos, un aviso al ejecutar; ningún control falla | Es el criterio de R1, R5 y R6, y con tipos distintos el neto no cuadraría. Rechazar la moneda perdería todas sus ventas | Ninguno: `tests/test_ingest.py` |
 | P23 | ¿Cómo se muestra en `rejected.csv` un importe con más de dos decimales? | Redondeado / como llegó | Como llegó | El contrato pide el importe original. Redondeado, una devolución de 10.004 sobre un pedido de 10.00 salía como 10.00 con `exceeds_order_amount`: no se entendía | Ninguno: `tests/test_values.py` |
+| P24 | ¿Y si solo una fila de un CSV trae menos campos, en mitad del fichero? | Rechazar la fila (R20) / fichero ilegible (R24) | Fichero ilegible: manda R24. R20 es para filas completas con valores imposibles | No se sabe qué campo falta, así que ningún valor de la fila es fiable. El aviso y el control lo señalan | Ninguno: `tests/test_ingest.py` |
 
 ### Consecuencias
 

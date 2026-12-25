@@ -87,7 +87,7 @@ rechazan hasta que se adapte el pipeline.
 UTF-8, no tiene las columnas esperadas, trae una fila con más o menos campos que la cabecera
 (por ejemplo, `10,50` sin comillas) o no es una lista de objetos:
 
-- no se usa **ninguna** de sus filas, y el resto de ficheros se procesa igual;
+- no se usa **ninguna** de sus filas, aunque el problema esté solo en una, y el resto de ficheros se procesa igual;
 - el programa muestra un aviso con su nombre y termina con código 0;
 - falla el control `all_input_files_readable` de `output/quality_report.json`.
 
