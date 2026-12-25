@@ -155,6 +155,10 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
   aislamiento: `acceptance` y `mutants.py` trabajan sobre copias temporales.
 - **Las órdenes `git commit` solo pasan por la regla 5**, para no bloquear mensajes que
   mencionan "deliveries". Un `git commit … && <otra orden>` no revisa esa otra orden.
+- **La puerta de commit prueba la carpeta de trabajo, no lo que entra en el commit.** Si se
+  arregla `kivora/` pero solo se añaden los tests, estos pasan y el commit queda en rojo.
+  Probar el índice exigiría montar una copia en cada commit. Lo cubre el paso 2 de
+  `cerrar-tarea`, y `git status` después del commit.
 - **Falsos positivos aceptados:** buscar la palabra suelta `deliveries` con grep también
   se bloquea.
 - **`--dangerously-skip-permissions` o el modo `bypassPermissions`** desactivan los
