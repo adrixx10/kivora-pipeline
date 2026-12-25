@@ -11,8 +11,13 @@ cuentes con que tu herramienta los aplique:
 
 - **Nada te va a bloquear.** Cumple por tu cuenta «No se toca» y «Reglas de trabajo».
 - **Pide permiso** al responsable antes de cada commit, tag, push o cambio de dependencias.
-- **Antes de cada commit,** ejecuta `test` y `acceptance`. Si falla algo que antes pasaba, no lo
-  hagas.
+- **Antes de cada commit,** ejecuta las dos órdenes siguientes. Si falla algo que antes pasaba, no
+  hagas el commit.
+
+  ```bash
+  uv run python tasks.py test
+  uv run python tasks.py acceptance
+  ```
 
 ## Qué hacer en su lugar
 

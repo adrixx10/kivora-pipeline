@@ -1,6 +1,7 @@
 # Memoria del proyecto
 
-Las secciones siguen el apartado 6 de `assignment.md`. Se completan fase a fase.
+Las secciones siguen el apartado 6 de `assignment.md`. La memoria se fue completando al terminar
+cada fase; las secciones 1, 6 y 7 se cerraron en la última.
 
 ## 1. Decisiones con el agente
 
@@ -22,7 +23,7 @@ las revisiones de los planes de [KIV-101](specs/KIV-101/plan.md#revisión-del-pl
 | --- | --- | --- |
 | Quitar del análisis lo que venía de `deliveries/` | Responsable, al revisar el plan del agente, que usaba datos de entregas sin recibir | Los fallos latentes se demuestran con casos sintéticos |
 | Guardar como scripts las comprobaciones del análisis | Responsable. El agente las tenía en comandos sueltos | Cualquiera puede repetirlas |
-| Seguir con Markdown, sin OpenSpec | El agente lo recomendó por sencillez; el responsable lo decidió | La fase 1 ya estaba en Markdown, y no se añade una herramienta en las fases que más puntúan |
+| Seguir con Markdown, sin OpenSpec | El agente lo recomendó por sencillez; el responsable lo decidió | La fase 1 ya estaba en Markdown, y no se añade una herramienta nueva para las fases siguientes |
 | Reglas de negocio (A1 a D6) | El agente dio opciones y consecuencias sin decidir, como se le pidió. Decidió el responsable. En A3 y de B4 a D6 el motivo lo redactó el agente | Ejemplos: la devolución va al día en que sale el dinero (A1), y se rechaza la que supera el pedido (B2) |
 | Un pedido de un cliente inexistente cuenta en `UNKNOWN` (C3) | El agente lo recomendó en la fase 1; el responsable lo confirmó | No se pierde la venta y el total cuadra |
 | Corregir también las tablas actuales (D7) | El agente recomendó incluir `daily_sales` y dejó `top_customers` como decisión aparte. El responsable incluyó las dos | No puede haber dos brutos distintos |
@@ -314,7 +315,27 @@ Después de las pruebas, `git status` no mostraba cambios en `data/` ni en `READ
 
 ## 3. Ciclo de iteración
 
-_Fase 4: una entrada por tarea, con el skill `cerrar-tarea`._
+El ciclo fue casi siempre el mismo: el agente enseñaba una propuesta (un plan, unos tests o un
+texto), el responsable la corregía o la aprobaba, el agente la aplicaba y las comprobaciones decían
+si estaba lista. Aquí, una vuelta es cada revisión o comprobación con la que se decidió si había que
+cambiar algo; en las fases 4 y 5 se cuentan tareas.
+
+| Fase | Vueltas | Qué las provocó |
+| --- | --- | --- |
+| 1. Análisis | 2 | La revisión del responsable: una del plan y otra de los documentos |
+| 2. Especificación y plan | 6 | La revisión del responsable: cinco de la especificación y una del plan |
+| 3. Configuración | 2 del plan y 3 de la configuración | El responsable rechazó dos veces el plan. Después, los tests, su duración y las pruebas en vivo |
+| 4. KIV-101 | 13 tareas, cada una con una revisión antes de aplicarla | Huecos de la especificación encontrados al escribir los tests (P11 a P17), un test mal escrito (T1) y un SQL rechazado por el responsable (T4) |
+| 5. KIV-102 | 1 del plan y 9 tareas | La revisión del plan. En las tareas, el código del pipeline pasó los tests a la primera |
+| 6. Revisión | 2 rondas | Los hallazgos del subagente `revisor`: 19 y 12 |
+
+**Criterio para terminar.** Una tarea se cerraba cuando cumplía la Verificación escrita en el plan,
+los tests estaban en verde, pasaban los escenarios de `acceptance` que anunciaba y ninguno
+retrocedía. Una fase, cuando el responsable daba el visto bueno. Si había cifras, tenían que coincidir
+además con un cálculo hecho sin el pipeline: los tests en verde no bastaban.
+
+El detalle empieza en la fase 3. Las fases 4 y 5 tienen una entrada por tarea, escrita al cerrarla
+con el skill `cerrar-tarea`; el de la fase 6 está en [`review.md`](review.md).
 
 ### Fase 3: configuración del agente
 
