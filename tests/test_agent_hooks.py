@@ -85,6 +85,26 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "uv run python -m kivora --out='data/reference'", 2),
     ("Bash", "command", "uv run python -m kivora --ou data/inbox", 2),
     ("Bash", "command", "uv run python -m kivora --o=data/inbox", 2),
+    # Otras formas normales de escribir (docs/review.md, 7): redirecciones,
+    ("Bash", "command", "echo x &> README.md", 4),
+    ("Bash", "command", "echo x 1> README.md", 4),
+    ("Bash", "command", "echo x 1>> README.md", 4),
+    ("Bash", "command", "echo x >& README.md", 4),
+    ("Bash", "command", "echo x >| README.md", 4),
+    ("Bash", "command", "echo x 2> data/inbox/x", 2),
+    # rutas relativas a la carpeta en la que está la orden,
+    ("Bash", "command", "cd data/inbox && rm -rf 2026-09-01", 2),
+    ("Bash", "command", "cd data; cd inbox; rm -rf 2026-09-01", 2),
+    ("Bash", "command", "(cd /proyecto/data && rm -rf inbox)", 2),
+    ("Bash", "command", "cd docs && cp /tmp/x.csv ../data/inbox/x.csv", 2),
+    ("Bash", "command", "cd data/inbox && git checkout .", 2),
+    ("Bash", "command", "cd data/inbox && find . -name '*.csv' -delete", 2),
+    ("PowerShell", "command", "Set-Location data\\inbox; Remove-Item 2026-09-01 -Recurse", 2),
+    ("Bash", "command", "rm -rf data", 2),
+    # y copias que cambian el proyecto sin enseñar el diff.
+    ("Bash", "command", "cp /tmp/x.py kivora/refunds.py", 4),
+    ("Bash", "command", "mv /tmp/x.py /proyecto/kivora/refunds.py", 4),
+    ("PowerShell", "command", "Copy-Item C:\\Temp\\x.py -Destination kivora\\refunds.py -Force", 4),
 ])
 def test_guard_blocks(tool, field, value, rule):
     assert blocked(tool, **{field: value}) == rule
@@ -146,9 +166,27 @@ def test_guard_understands_windows_paths():
     "uv run python tasks.py run > /dev/null",
     "mkdir -p output",
     "grep -rn total_amount data/inbox",
+    "uv run python tasks.py test &> /dev/null",
+    "uv run python tasks.py test > output/x.txt 2>&1",
+    "uv run python tasks.py test 2> /tmp/errores.txt 1>&2",
+    "cd data/inbox && ls && head -2 2026-09-01/orders.csv",
+    "cd data/inbox && cp 2026-09-01/orders.csv /tmp/orders.csv",
+    "cd /tmp/prueba && cp a.py b.py && rm a.py",
+    "cp output/daily_sales.csv output/antes.csv",
+    "cp -r data/inbox \"$TMPDIR/inbox\"",
+    "git mv docs/a.md docs/b.md",
 ])
 def test_guard_allows_normal_work(command):
     assert blocked("Bash", command=command) is None
+
+
+@pytest.mark.parametrize("cwd, rule", [
+    ("/proyecto/data/inbox", 2), ("/proyecto/data", 2), ("/proyecto", None), ("/tmp", None)])
+def test_guard_knows_the_folder_left_by_the_previous_command(cwd, rule):
+    """La carpeta se conserva entre órdenes: Claude Code la manda en `cwd`."""
+    command = "rm -rf 2026-09-01" if cwd.endswith("inbox") else "rm -rf inbox"
+    verdict = guard.check("Bash", {"command": command}, ROOT, cwd)
+    assert (verdict[0] if verdict else None) == rule
 
 
 @pytest.mark.parametrize("command", [

@@ -20,6 +20,7 @@ Solo usa la biblioteca estándar y funciona igual en Windows, macOS y Linux.
 
 import json
 import os
+import posixpath
 import re
 import shlex
 import subprocess
@@ -70,12 +71,15 @@ WRITE_VERBS = {
     "set-content", "add-content", "out-file", "del", "erase", "ren", "rd", "move",
 }
 COPY_VERBS = {"cp", "ln", "copy-item", "copy", "xcopy", "robocopy"}
+MOVE_VERBS = {"mv", "move", "move-item"}
+CD_VERBS = {"cd", "chdir", "pushd", "set-location", "sl", "push-location"}
 POWERSHELL_WRITERS = {"set-content", "add-content", "out-file", "new-item", "clear-content"}
 GIT_WRITE_RE = re.compile(GIT + r"(rm|mv|restore|checkout|clean|stash|apply)\b")
 OUT_RE = re.compile(r"(?<!\S)--o(?:ut?)?[=\s]\s*(\S+)")  # argparse acepta --out=x y abreviaturas
 PREFIXES = {"sudo", "env", "command", "builtin", "nohup", "time", "xargs", "&", "."}
 
-REDIRECT_RE = re.compile(r"(?<![\d&=\-<>])>>?(?![&>])\s*")
+# >, >>, 2>, &>, >& y >|, pero no 2>&1, que no escribe en un fichero.
+REDIRECT_RE = re.compile(r"(?<![=\-<>])>>?(?!&\s*[\d-]|>)[&|]?\s*")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n(.*?)\n[ \t]*\2[ \t]*(?=\n|$|\))", re.DOTALL)
 NULL_TARGETS = {"/dev/null", "$null", "nul", "nul:"}
 
@@ -108,6 +112,32 @@ def relative(path, root):
 
 def _inside(rel, directory):
     return rel is not None and (rel.lower() == directory or rel.lower().startswith(directory + "/"))
+
+
+def _resolve(path, cwd, root):
+    """Ruta relativa al proyecto de una escrita desde `cwd` (también relativa al proyecto).
+
+    None si está fuera o no se puede saber: con una variable, o si `cwd` es None.
+    """
+    rel = relative(path, root)
+    if rel is None or "$" in path:
+        return None
+    if not re.match(r"^(?:[A-Za-z]:)?/", _slash(path)):
+        if cwd is None:
+            return None
+        rel = posixpath.join(cwd, rel)
+    rel = posixpath.normpath(rel) if rel else "."
+    return None if rel == ".." or rel.startswith("../") else "" if rel == "." else rel
+
+
+def _in_sources(rel):
+    return any(_inside(rel, d) for d in READ_ONLY_DIRS)
+
+
+def _holds_sources(rel):
+    """La ruta es una de las fuentes o una carpeta que las contiene."""
+    return rel is not None and (not rel or _in_sources(rel)
+                                or any(d.startswith(rel.lower() + "/") for d in READ_ONLY_DIRS))
 
 
 def _allowed_target(target, root):
@@ -186,7 +216,8 @@ def _redirect_targets(command):
     return [t for t in targets if t]
 
 
-def _check_shell(command, root):
+def _check_shell(command, root, cwd):
+    """`cwd`: la carpeta de la orden, relativa al proyecto, o None si está fuera."""
     if GIT_COMMIT_RE.search(command):
         return None  # solo regla 5
 
@@ -206,8 +237,20 @@ def _check_shell(command, root):
         tokens = _tokens(segment)
         if not tokens:
             continue
-        verb = tokens[0].lower()
-        args = [t for t in tokens[1:] if not t.startswith("-")]
+        verb = tokens[0].lower().lstrip("({")
+        args = [t.rstrip(")}") for t in tokens[1:] if not t.startswith("-")]
+        if verb in CD_VERBS:
+            cwd = _resolve(args[0], cwd, root) if args else None
+            continue
+        targets = [_resolve(a, cwd, root) for a in args]
+        if ((verb in WRITE_VERBS and any(_holds_sources(t) for t in targets))
+                or (verb in COPY_VERBS and targets and _in_sources(targets[-1]))
+                or (_in_sources(cwd) and (GIT_WRITE_RE.match(segment) or "-delete" in tokens))):
+            return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}`)"
+        if (verb in COPY_VERBS | MOVE_VERBS and len(args) > 1 and targets[-1] is not None
+                and not _inside(targets[-1], "output") and not _allowed_target(args[-1], root)):
+            return 4, (f"no se cambian ficheros del proyecto con `{tokens[0]}`: usa Edit/Write para que el "
+                       "responsable vea el diff, o `git mv` para mover uno")
         if PROTECTED_RE.search(segment):
             if verb in WRITE_VERBS:
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}`)"
@@ -260,12 +303,15 @@ def _check_git(command, root):
 # Herramientas
 
 
-def check(tool_name, tool_input, root):
-    """Devuelve (regla, motivo) si la llamada se bloquea, o None."""
+def check(tool_name, tool_input, root, cwd=None):
+    """Devuelve (regla, motivo) si la llamada se bloquea, o None.
+
+    `cwd` es la carpeta en la que se ejecutará; si no se indica, la del proyecto.
+    """
     tool_input = tool_input or {}
     if tool_name in ("Bash", "PowerShell"):
         command = tool_input.get("command") or ""
-        return _check_git(command, root) or _check_shell(command, root)
+        return _check_git(command, root) or _check_shell(command, root, relative(cwd or root, root))
 
     if tool_name in ("Read", "Edit", "Write", "NotebookEdit"):
         path = tool_input.get("file_path") or tool_input.get("notebook_path") or ""
@@ -310,7 +356,7 @@ def main():
         return 0  # sin entrada válida no se bloquea nada
     root = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
     tool_name, tool_input = data.get("tool_name", ""), data.get("tool_input") or {}
-    verdict = check(tool_name, tool_input, root)
+    verdict = check(tool_name, tool_input, root, data.get("cwd"))
     _log(root, tool_name, tool_input, verdict)
     if verdict:
         rule, reason = verdict
