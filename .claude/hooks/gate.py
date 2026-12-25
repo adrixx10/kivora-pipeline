@@ -35,7 +35,9 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-CODE_PATHS = ("kivora/", "sql/", "tests/", "tasks.py", "acceptance/")
+# El código y lo demás que usan los tests: si cambia, hay que ejecutarlos.
+CODE_PATHS = ("kivora/", "sql/", "tests/", "tasks.py", "acceptance/", ".claude/hooks/",
+              ".claude/settings.json", "docs/specs/", "data/", "pyproject.toml", "uv.lock")
 MAX_STOP_BLOCKS = 3
 # `git` con sus opciones globales (-C ruta, -c clave=valor, --no-pager…). Igual que en guard.py.
 GIT = (r"\bgit(?:\.exe)?(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"'])+"

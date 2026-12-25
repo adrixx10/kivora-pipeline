@@ -452,6 +452,18 @@ def test_commit_without_code_changes_runs_nothing(repo, monkeypatch):
     assert gate.commit_gate(str(repo.path)) == 0
 
 
+@pytest.mark.parametrize("path", [
+    ".claude/hooks/guard.py", ".claude/settings.json", "docs/specs/KIV-101/explore.py",
+    "docs/specs/KIV-102/spec.md", "data/reference/fx_rates.csv", "pyproject.toml", "uv.lock"])
+def test_commit_runs_the_tests_if_something_they_use_changes(repo, path):
+    """No es código del pipeline, pero los tests dependen de ello (docs/review.md, 9)."""
+    file = repo.path / path
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text("cambio\n", encoding="utf-8")
+    repo.tests(failed=["a"])
+    assert gate.commit_gate(str(repo.path)) == 2
+
+
 # ---------------------------------------------------------------------------
 # gate.py: Stop
 
