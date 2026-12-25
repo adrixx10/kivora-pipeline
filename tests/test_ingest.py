@@ -218,6 +218,12 @@ UNREADABLE = [
                  id="csv-con-coma-decimal"),
     pytest.param("customers.csv", CUSTOMERS.replace("Begoña", "García, Begoña").encode(),
                  id="csv-con-una-coma-en-el-nombre"),
+    # A P2 le falta `status`, y la columna que no se usa lo tapa (docs/review.md, ronda 2, 1).
+    pytest.param("payments.csv", (
+        "payment_id,order_id,paid_at,method,status,amount,fee\n"
+        "P1,K1,2026-12-15T10:01:00Z,card,captured,10.00,0.30\n"
+        "P2,K2,2026-12-15T11:01:00Z,card,20.00,0.30\n").encode(),
+                 id="csv-con-una-columna-extra-y-una-fila-corta"),
     pytest.param("orders.csv", MISSING, id="orders-ausente"),
     pytest.param("customers.csv", MISSING, id="customers-ausente"),
     pytest.param("payments.csv", MISSING, id="payments-ausente"),
@@ -233,6 +239,15 @@ def test_unreadable_file_gives_no_rows_and_the_rest_is_loaded(inbox, load, name,
     del expected[DAY_2, name.split(".")[0]]
     assert rows_per_file(query) == expected
     assert query("SELECT name FROM unreadable_files") == [(f"{DAY_2}/{name}",)]
+
+
+def test_extra_column_with_complete_rows_is_ignored(inbox, load):
+    content = "".join(f"{line},x\n" for line in PAYMENTS.splitlines())
+    replace_file(inbox, "payments.csv", content.encode())
+    query = load()
+    assert query("SELECT * FROM unreadable_files") == []
+    assert query("SELECT status, amount FROM raw_payments WHERE _day = '2026-12-16' "
+                 "ORDER BY _row") == [("captured", "10.00"), ("captured", "20.00")]
 
 
 @pytest.mark.parametrize("name, content", UNREADABLE)

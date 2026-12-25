@@ -35,11 +35,11 @@ def _parse_csv(text, columns):
         raise ValueError("missing columns")
     rows = []
     for record in reader:
-        row = [record[c] for c in columns]
         # DictReader fills what is missing with None, and keeps what is left over under None.
-        if None in row or None in record:
+        # Any column counts, also the ones that are not used: the values have moved.
+        if None in record or None in record.values():
             raise ValueError("wrong number of fields")  # a cut file, or a comma out of place
-        rows.append(row)
+        rows.append([record[c] for c in columns])
     return rows, []
 
 
