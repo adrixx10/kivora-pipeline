@@ -72,6 +72,7 @@ WRITE_VERBS = {
 COPY_VERBS = {"cp", "ln", "copy-item", "copy", "xcopy", "robocopy"}
 POWERSHELL_WRITERS = {"set-content", "add-content", "out-file", "new-item", "clear-content"}
 GIT_WRITE_RE = re.compile(GIT + r"(rm|mv|restore|checkout|clean|stash|apply)\b")
+OUT_RE = re.compile(r"(?<!\S)--o(?:ut?)?[=\s]\s*(\S+)")  # argparse acepta --out=x y abreviaturas
 PREFIXES = {"sudo", "env", "command", "builtin", "nohup", "time", "xargs", "&", "."}
 
 REDIRECT_RE = re.compile(r"(?<![\d&=\-<>])>>?(?![&>])\s*")
@@ -217,9 +218,8 @@ def _check_shell(command, root):
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`git {git_write.group(1)}`)"
             if "-delete" in tokens or IN_PLACE_RE.search(segment):
                 return 2, "data/inbox/ y data/reference/ no se modifican"
-            for i, token in enumerate(tokens[:-1]):
-                if token == "--out" and PROTECTED_RE.search(tokens[i + 1]):
-                    return 2, "el pipeline no escribe su salida en data/inbox/ ni en data/reference/"
+            if any(PROTECTED_RE.search(value) for value in OUT_RE.findall(" ".join(tokens))):
+                return 2, "el pipeline no escribe su salida en data/inbox/ ni en data/reference/"
         if verb in POWERSHELL_WRITERS and not any(_allowed_target(a, root) for a in args):
             return 4, f"no se editan ficheros con `{tokens[0]}`: usa Edit/Write para que el responsable vea el diff"
         if verb == "tee" and not all(_allowed_target(a, root) for a in args):

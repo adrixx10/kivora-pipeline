@@ -80,6 +80,11 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "git --no-pager --git-dir .git reset --hard", 5),
     ("PowerShell", "command", "git.exe --git-dir=.git add -f .env", 5),
     ("Bash", "command", "git -C . checkout -- data/inbox", 2),
+    # argparse también acepta el signo igual y las abreviaturas (docs/review.md, 6).
+    ("Bash", "command", "uv run python -m kivora --out=data/inbox", 2),
+    ("Bash", "command", "uv run python -m kivora --out='data/reference'", 2),
+    ("Bash", "command", "uv run python -m kivora --ou data/inbox", 2),
+    ("Bash", "command", "uv run python -m kivora --o=data/inbox", 2),
 ])
 def test_guard_blocks(tool, field, value, rule):
     assert blocked(tool, **{field: value}) == rule
@@ -112,6 +117,7 @@ def test_guard_understands_windows_paths():
 @pytest.mark.parametrize("command", [
     "uv run python -m kivora --inbox data/inbox --reference data/reference --out output",
     "uv run python -m kivora --inbox data/inbox --reference data/reference --out C:/Users/x/AppData/Local/Temp/out",
+    "uv run python -m kivora --inbox=data/inbox --reference=data/reference --out=output",
     "uv run python tasks.py run",
     "uv run python tasks.py test",
     "uv run python tasks.py check",
