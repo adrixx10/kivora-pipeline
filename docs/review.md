@@ -1,6 +1,7 @@
 # Revisión del trabajo (fase 6)
 
-_2026-12-25. Revisado el commit `624d282`._
+_2026-12-25. Dos rondas: el proyecto completo (commit `624d282`) y, después, solo los cambios que
+salieron de la primera (de `27d0717` a `a02ed07`)._
 
 ## Cómo se hizo
 
@@ -15,11 +16,17 @@ _2026-12-25. Revisado el commit `624d282`._
    cuatro propuestas (1, 16, 17 y la comprobación previa del 10 y el 18).
 4. **Aplicación.** Un commit por hallazgo. Cada cambio de comportamiento tiene un test que falló
    antes de cambiar el código.
+5. **Segunda ronda.** El mismo subagente, otra vez sin contexto, revisó esos cambios con el diff y
+   la indicación de no dar por bueno este documento. Dio 12 hallazgos, ninguno crítico, que se
+   comprobaron, decidieron y aplicaron igual.
+6. **Cierre.** No hay tercera ronda completa, por decisión del responsable. Solo se comprobó
+   `guard.py`, donde aparecieron las regresiones.
 
-## Hallazgos
+## Ronda 1: el proyecto completo
 
 Los 19 los encontró el subagente `revisor`; la gravedad es la suya. «Documentar» significa que el
-hallazgo es cierto, pero el comportamiento se mantiene y queda escrito.
+hallazgo es cierto, pero el comportamiento se mantiene y queda escrito. La segunda ronda encontró
+problemas en cómo se aplicaron el 2, el 5, el 7, el 8, el 11, el 12, el 13 y el 14.
 
 ### Pipeline
 
@@ -56,29 +63,71 @@ hallazgo es cierto, pero el comportamiento se mantiene y queda escrito.
 | 19 | `revisor` | Baja | `docs/report.md` da como actuales las cifras de tests de la fase 3 | Aceptado | Contradecía otras partes del mismo documento | `89862e7` |
 
 Ningún hallazgo se rechazó: todos eran ciertos. En cuatro (8, 13, 14 y 15) se mantuvo el
-comportamiento.
+comportamiento; el 14 cambió en la segunda ronda.
+
+## Ronda 2: los cambios de la primera
+
+| # | Encontrado por | Gravedad | Hallazgo | Decisión | Motivo | Commit |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `revisor` | Alta | Si un CSV trae una columna extra, una fila corta se acepta desplazada: la venta desaparece sin aviso | Aceptado: fichero ilegible | Es la regla de P18 y P24, que solo se aplicaba a las columnas que se usan | `fa18c4a` |
+| 2 | `revisor` | Alta | Aún se puede leer `.env` con `Select-String -Path`, `echo "$(cat .env)"` o `grep -rn x .` | Documentar | El responsable decidió no añadir más reglas al hook (ver abajo). `settings.json` ya prohíbe `Read` sobre `.env` | `d784a90` |
+| 3 | `revisor` | Alta | **Regresión:** `X=1 git checkout -- data/inbox` dejó de bloquearse | Aceptado | La introdujo el arreglo 5 de la primera ronda | `52043d0` |
+| 4 | `revisor` | Alta | **Regresión:** `cp a /tmp/b 2>/dev/null` se bloquea sin motivo. Y con esa redirección, una copia hacia el código pasa | Aceptado | La introdujo el arreglo 7 | `49ff74a` |
+| 5 | `revisor` | Media | **Regresión:** el `cd` de un paréntesis sigue contando fuera de él. Con `cd "$VARIABLE"` se dejan de vigilar las rutas relativas | Aceptado el paréntesis; documentar la variable | La introdujo el arreglo 7. El valor de una variable no se puede saber leyendo la orden | `1b726cd`, `d784a90` |
+| 6 | `revisor` | Media | El hook no bloquea Grep con `glob=".env"` | Documentar | `Read(/.env)` es la regla que Claude Code aplica también a Grep, sin garantizarlo. Una regla `Grep(/.env)` se acepta, pero no hace nada: no se añade | `d784a90` |
+| 7 | `revisor` | Media | P25 decía que una carpeta mal nombrada no cambia las cifras, y sí las cambia: `2026-9-08` va después de `2026-09-10` | Aceptado: se usa, con un aviso | Descartarla perdería sus ventas. Lo eligió el responsable entre tres opciones | `5da1928` |
+| 8 | `revisor` | Media | P24 cita un test de una fila corta en mitad del fichero que no existía | Aceptado: se añade | El código ya era correcto. Se comprobó que el test falla con un lector que solo mira la última fila | `4bebf07` |
+| 9 | `revisor` | Baja | `fx_rates.csv` con BOM detiene el pipeline | Aceptado: se lee sin él | Ya pasaba antes, pero es la misma regla (P21) | `9e63828` |
+| 10 | `revisor` | Baja | `explore.py` no aplica las reglas nuevas de lectura | Aceptado | Es la referencia independiente: tiene que seguir la especificación | `33219b0` |
+| 11 | `revisor` | Baja | La memoria dice que `cerrar-tarea` detecta un commit parcial, y no es así | Aceptado: se corrige el texto | El skill no lo comprueba | `7e7b710` |
+| 12 | `revisor` | Baja | «Qué cambia en los resultados» estaba incompleto | Aceptado: se completa | Faltaban la moneda repetida, el redondeo y el Unicode inválido | El de esta tabla |
+
+## Por qué paramos de endurecer los hooks
+
+Es una decisión del responsable, no una tarea pendiente. La primera ronda cerró seis huecos de los
+hooks; esos arreglos abrieron tres regresiones, y el revisor siguió encontrando formas de leer
+`.env`. **Cada parche abría otro hueco.** Un hook que busca patrones en una orden de shell siempre
+tendrá otra forma de escribirla, y cuanto más largo es, más fácil es romper el trabajo normal.
+
+Los hooks son **una barrera contra errores, no seguridad completa**. En esta ronda solo se
+corrigieron las regresiones. Lo que queda sin cubrir está en
+[`report.md`](report.md#qué-no-cubren).
+
+**Comprobación de `guard.py`.** Se comparó con el de la fase 5 en 15.120 órdenes generadas
+(prefijos, órdenes, rutas y redirecciones):
+- No se ha perdido ninguna protección. Dejan de bloquearse 80 órdenes, todas `tee` hacia `output/` o
+  temporales con una redirección: antes se bloqueaban por error.
+- Se bloquean 715 más: `cp` y `mv` hacia el proyecto o las fuentes, y `git -C` sobre las fuentes.
+- De las órdenes reales del registro, las 115 que se conservan enteras siguen permitidas.
 
 ## Qué cambia en los resultados
 
 Con los datos recibidos, nada: los 58 escenarios dan las mismas cifras y no sale ningún aviso. Con
 otros datos:
 
-- un fichero con campos de más se descarta, en lugar de dar cifras incorrectas;
-- un fichero con BOM se lee, en lugar de descartarse;
-- hay dos avisos nuevos al ejecutar: CSV sin salto de línea final y moneda con varios tipos.
-  **Ningún control de `quality_report.json` los recoge**: hay que mirar la salida del programa.
+- un CSV con alguna fila con campos de más o de menos se descarta, en lugar de dar cifras
+  incorrectas, también si trae columnas extra;
+- un fichero con BOM se lee, en lugar de descartarse; `fx_rates.csv` con BOM ya no detiene el
+  pipeline;
+- un carácter Unicode inválido en `refunds.json` ya no detiene el pipeline;
+- si `fx_rates.csv` repite una moneda, los pedidos se convierten con la última fila, igual que las
+  devoluciones: sus cifras en euros cambian;
+- `rejected.csv` muestra sin redondear los importes con más de dos decimales;
+- hay tres avisos nuevos al ejecutar: CSV sin salto de línea final, moneda con varios tipos y
+  carpeta que no es una fecha. **Ningún control de `quality_report.json` los recoge**: hay que
+  mirar la salida del programa.
 
 ## Comprobación final
 
 | Orden | Resultado |
 | --- | --- |
 | `uv run python tasks.py run` | Código 0, sin avisos |
-| `uv run python tasks.py test` | 842 en verde (737 antes de la revisión) |
+| `uv run python tasks.py test` | 866 en verde (737 antes de la revisión, 842 tras la primera ronda) |
 | `uv run python tasks.py check` | Sin avisos |
 | `uv run python tasks.py acceptance` | 46 de 46 y 12 de 12 |
 | `mutants.py` de KIV-101 y KIV-102 | 26 de 26 y 11 de 11 roturas detectadas |
 
-`mutants.py` falló en la primera pasada: los tests nuevos leen `settings.json` y su copia temporal
+`mutants.py` falló en la primera ronda: los tests nuevos leen `settings.json` y su copia temporal
 no lo incluía. Se corrigió en `ebbf921`.
 
 ## Qué no cubre
@@ -87,4 +136,6 @@ no lo incluía. Se corrigió en `ebbf921`.
 - No revisó el historial de Git ni las sesiones exportadas.
 - El efecto de las reglas de PowerShell no se ha probado en vivo; solo que existen y que coinciden
   con las de Bash.
-- Los cambios de esta fase no han pasado por una segunda revisión independiente.
+- Tampoco se ha probado en vivo si el permiso `Read` impide que Grep lea `.env`.
+- Los cambios de la segunda ronda no han pasado por otra revisión independiente. `guard.py` lo
+  comprobó la misma sesión que lo escribió.

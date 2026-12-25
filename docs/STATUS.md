@@ -4,12 +4,12 @@ _Actualizado: 2026-12-25._
 
 ## Fase actual
 
-Fase 6 (revisar y cerrar), en curso. Hecha la [revisión](review.md): 19 hallazgos del subagente
-`revisor`, 15 corregidos y 4 documentados sin cambiar el comportamiento. Falta completar la
-memoria y el `README.md`.
+Fase 6 (revisar y cerrar), en curso. Hecha la [revisión](review.md), en dos rondas del
+subagente `revisor`: 19 hallazgos del proyecto y 12 de los cambios de la primera. Falta completar
+la memoria y el `README.md`.
 
 - `uv run python tasks.py acceptance`: 46 de 46 (KIV-101) y 12 de 12 (KIV-102) en verde.
-- `uv run python tasks.py test`: 842 tests en verde.
+- `uv run python tasks.py test`: 866 tests en verde.
 - `uv run python tasks.py check`: sin avisos; pasan los siete controles.
 - `uv run python docs/specs/KIV-101/mutants.py`: 26 de 26 roturas detectadas.
 - `uv run python docs/specs/KIV-102/mutants.py`: 11 de 11.
@@ -92,6 +92,8 @@ que el responsable envíe el aviso a Dirección Comercial.
 - **Señal de parada:** cada commit aceptado guarda una foto de qué tests y escenarios
   pasaban, y el commit y el Stop solo bloquean si algo que estaba en verde falla. Desde
   `phase-4`, el tag exige `acceptance` en verde.
+- **Los hooks no se endurecen más.** Son una barrera contra errores, no seguridad completa, y cada
+  parche abría otro hueco. Lo que no cubren está en [`report.md`](report.md#qué-no-cubren).
 - **Commit, tag y push preguntan siempre.** Los `!` del responsable no pasan por los
   hooks (comprobado).
 
