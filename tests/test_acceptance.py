@@ -92,6 +92,18 @@ def test_everything_passes_with_the_reference(week, capsys):
     assert gate.parse_acceptance(code, output)["status"] == "ok"
 
 
+def test_reference_reads_a_csv_with_the_rules_of_the_spec():
+    """explore.py aplica P18, P21 y P24, igual que el pipeline."""
+    header = "customer_id,name,country,signup_date"
+    good = f"{header}\nC1,Ana,ES,2025-01-01\n"
+    assert explore.read_rows("customers", good.encode("utf-8-sig")) == [
+        {"customer_id": "C1", "name": "Ana", "country": "ES", "signup_date": "2025-01-01"}]
+    for bad in (f"{header}\nC1,García, Ana,ES,2025-01-01\n",
+                f"{header},extra\nC1,Ana,2025-01-01,x\n"):
+        with pytest.raises(ValueError):
+            explore.read_rows("customers", bad.encode())
+
+
 # --- Las cifras son las de la especificación ---------------------------------
 
 def spec_sections(spec=SPEC):

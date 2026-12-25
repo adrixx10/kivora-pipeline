@@ -52,7 +52,7 @@ def is_incomplete(row):
 
 def read_rows(source, content):
     """Filas de un fichero. ValueError si no se puede leer entero (R24)."""
-    text = content.decode("utf-8")  # UnicodeDecodeError es un ValueError
+    text = content.decode("utf-8-sig")  # sin BOM (P21); UnicodeDecodeError es un ValueError
     if source == "refunds":
         rows = json.loads(text, parse_float=Decimal)  # JSONDecodeError también
         if not isinstance(rows, list):
@@ -66,8 +66,8 @@ def read_rows(source, content):
     if not set(COLUMNS[source]) <= set(reader.fieldnames or []):
         raise ValueError("faltan columnas")
     rows = list(reader)
-    if any(row[column] is None for row in rows for column in COLUMNS[source]):
-        raise ValueError("hay una fila incompleta")  # no se ha leído entero (R24)
+    if any(None in row or None in row.values() for row in rows):
+        raise ValueError("hay una fila con campos de más o de menos")  # R24, P18 y P24
     return rows
 
 
