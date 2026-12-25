@@ -56,7 +56,7 @@ una protección que no depende de que el agente se acuerde.
 | Modificar `data/inbox/`, `data/reference/` o `deliveries/` | `deny Edit/Write`, regla 2 de `guard.py`, y en la fase 4 `acceptance` y `mutants.py` sobre copias temporales | Permiso, hook y aislamiento | El permiso cubre las herramientas de edición y el hook cubre el shell (`rm`, `mv`, `>`, `sed -i`, `git checkout --`, `--out data/inbox`). Para el propio pipeline no basta con prohibir: se ejecuta sobre una copia, y así un error del código tampoco toca las fuentes |
 | Que el agente lance una entrega | `deny Bash(… tasks.py deliver *)` y regla 3 de `guard.py` | Permiso y hook | Es una acción prohibida siempre, sin excepción para el agente: no se pregunta. El permiso cubre la forma habitual, y el hook las variantes que el prefijo no ve (`cd docs && uv run python ../tasks.py deliver 2`, PowerShell) |
 | Subir secretos | `.gitignore`, `deny git add -f`, `deny Read .env` y regla 5 de `guard.py` | Permiso y hook | `.gitignore` solo se salta con `-f`, que está prohibido. Antes de cada commit, el hook mira el índice por si un secreto ha entrado de otra forma |
-| Leer secretos desde el shell (fase 6) | `deny Read` de `.env` y `settings.local.json`, y regla 6 de `guard.py` | Permiso y hook | El permiso cubre la herramienta Read, pero su documentación no garantiza `Get-Content` ni el Python en línea. El hook mira el comando entero |
+| Leer secretos desde el shell (fase 6) | `deny Read` de `.env` y `settings.local.json`, y regla 6 de `guard.py` | Permiso y hook | El permiso `Read` se aplica también a Grep, aunque la documentación no lo garantiza (*best-effort*), y no menciona `Get-Content`. El hook para las formas más directas, no todas: ver [Qué no cubren](#qué-no-cubren) |
 | Reescribir la historia | `deny` de `--amend`, `rebase`, `push --force` y `reset --hard`, repetido en la regla 5 de `guard.py` | Permiso y hook | Es irreversible y está prohibido en `CLAUDE.md`. Se niega, no se pregunta: una confirmación con prisa no debería poder hacerlo |
 | Dar una tarea por terminada sin pasar test ni `acceptance` | Puerta de commit de `gate.py`, puerta de tag y skill `cerrar-tarea` | Hook y skill | Una tarea se cierra con su commit, así que el hook comprueba en ese momento, siempre y sin depender del agente. Lo que pide criterio (si los escenarios nuevos son los que anunciaba la tarea, el registro en la memoria) no lo puede decidir un hook: lo hace el skill |
 | `acceptance` en rojo hasta T9, sin bloquear las tareas intermedias | La foto que guarda cada commit aceptado, el Stop que solo mira retrocesos y el tag `phase-4`, que exige código 0 | Hook | "Lo que estaba en verde no vuelve a rojo" es una regla mecánica, y deja cerrar T2 con 20 escenarios en rojo si ninguno ha retrocedido. Lo estricto se deja para el final de la fase, en el tag. Un test nuevo en rojo (paso 1 del TDD) no bloquea el Stop |
@@ -148,6 +148,27 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
 
 ### Qué no cubren
 
+**Los hooks son una barrera contra errores, no seguridad completa. En la fase 6 dejamos de
+endurecerlos a propósito.** La primera revisión encontró siete huecos en ellos y se
+corrigieron todos menos uno, que se documentó. La segunda encontró que esos arreglos habían
+abierto otros: tres regresiones, dos de las cuales bloqueaban trabajo normal. También encontró más
+formas de leer `.env`. Un hook que busca patrones en una orden de shell siempre tendrá otra forma de escribirla,
+y cada parche lo hace más largo y más fácil de romper. El responsable decidió corregir las
+regresiones, no añadir más reglas y dejar escrito lo que queda. Quien necesite una garantía tiene
+que usar un sandbox o no tener el secreto en el equipo.
+
+- **Leer secretos desde el shell.** `settings.json` prohíbe `Read` sobre `.env` y
+  `settings.local.json`, y esa es la regla que Claude Code aplica también a Grep. Una regla
+  `Grep(/.env)` se acepta, pero no hace nada, así que no se ha añadido. El hook para `cat .env` y
+  similares. Quedan sin cubrir:
+  - `Select-String -Path .env -Pattern x`;
+  - `echo "$(cat .env)"`, y en general una orden dentro de comillas;
+  - `grep -rn x .`, que recorre también `.env`;
+  - la herramienta Grep con `glob=".env"`: el hook no la para y depende solo del permiso, que no
+    se ha probado en vivo;
+  - un script que abra el fichero.
+- **Carpeta desconocida.** Tras `cd "$VARIABLE"` o `popd`, el hook no sabe dónde está la orden:
+  no comprueba las rutas relativas, o las toma desde la carpeta anterior.
 - **Lo que el responsable hace por su cuenta.** Los comandos con `!` en Claude Code, la
   terminal, el IDE o un cliente de Git no pasan por los hooks ni por los permisos. Se
   comprobó (ver la tabla siguiente). Es intencionado: las entregas las recibe el
@@ -176,8 +197,8 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
 ### Cómo se ha probado
 
 **Automático.** `tests/test_agent_hooks.py` forma parte de `uv run python tasks.py test`.
-Al cerrar la fase 3 tenía 112 casos, de los 116 de la suite; tras la revisión de la fase 6
-tiene 203, de 842:
+Al cerrar la fase 3 tenía 112 casos, de los 116 de la suite; tras las revisiones de la fase 6
+tiene 216, de 866:
 - Lo que se bloquea, regla a regla.
 - El trabajo normal de la fase 4 que no se puede bloquear: la orden de Plataforma con
   `--out output`, `git add` de ficheros del proyecto, los scripts de `docs/`, leer
