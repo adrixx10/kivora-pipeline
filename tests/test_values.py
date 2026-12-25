@@ -87,6 +87,12 @@ def test_zero_is_valid_for_orders_and_not_for_refunds(text):
     ("5.0", False, "5.00"),
     ("999999999999.99", True, "999999999999.99"),
     ("0", True, "0.00"),
+    ("1e2", True, "100.00"),
+    ("10.0000", False, "10.00"),
+    # Es el importe original: no se redondea (P23).
+    ("10.004", False, "10.004"),
+    ("10.005", True, "10.005"),
+    ("0.001", False, "0.001"),
     ("0", False, "0"),  # imposible en una devolución: como llegó
     ("-5", True, "-5"),
     ("doce", True, "doce"),

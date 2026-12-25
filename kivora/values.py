@@ -47,9 +47,12 @@ def parse_amount(text, *, allow_zero):
 
 
 def show_amount(text, *, allow_zero):
-    """Amount for rejected.csv: two decimals if it is valid, or else as it came."""
+    """Amount for rejected.csv: two decimals, or as it came if it is not valid or has more."""
     amount = parse_amount(text, allow_zero=allow_zero)
-    return (text or "") if amount is None else f"{amount:.2f}"
+    if amount is None:
+        return text or ""
+    shown = f"{amount:.2f}"
+    return shown if Decimal(shown) == amount else text
 
 
 def same_amount(first, second):

@@ -105,7 +105,7 @@ Hay que avisar a Dirección Comercial antes de ponerlo en marcha.
 - **R14. Columnas,** en este orden: `source` (`orders` o `refunds`), `record_id`,
   `reason`, `day` (carpeta de día del registro), `amount` y `currency` (los
   originales, sin convertir). Un importe válido lleva dos decimales; uno
-  imposible se muestra como llegó.
+  imposible, o con más decimales (P23), se muestra como llegó.
 - **R15. Motivos.** Un registro tiene un solo motivo: el primero que se cumpla.
   `amount_conflict` lo añade [KIV-102](../KIV-102/spec.md).
 
@@ -673,6 +673,7 @@ los de T6, T7 y T9; las demás, en la revisión de la fase 6
 | P20 | ¿Y si un texto de `refunds.json` trae un carácter Unicode inválido (`"\ud83d"`)? | Fichero ilegible / sustituirlo / escaparlo | Se guarda escapado, tal como está escrito, y la devolución sigue las reglas normales | Detenía el pipeline (R20). Sustituirlo por `?` podría igualar dos identificadores distintos | Ninguno: `tests/test_ingest.py` |
 | P21 | ¿Y si un fichero UTF-8 empieza por BOM? | Leerlo sin él / ilegible | Leerlo sin él | Es UTF-8 y tiene sus columnas, así que R24 no lo hace ilegible. Es lo que guarda Excel como «CSV UTF-8» | Ninguno: `tests/test_ingest.py` |
 | P22 | ¿Y si `fx_rates.csv` repite una moneda? | La última fila / tratarla como desconocida / detener | Pedidos y devoluciones usan la última fila. Si los tipos son distintos, un aviso al ejecutar; ningún control falla | Es el criterio de R1, R5 y R6, y con tipos distintos el neto no cuadraría. Rechazar la moneda perdería todas sus ventas | Ninguno: `tests/test_ingest.py` |
+| P23 | ¿Cómo se muestra en `rejected.csv` un importe con más de dos decimales? | Redondeado / como llegó | Como llegó | El contrato pide el importe original. Redondeado, una devolución de 10.004 sobre un pedido de 10.00 salía como 10.00 con `exceeds_order_amount`: no se entendía | Ninguno: `tests/test_values.py` |
 
 ### Consecuencias
 

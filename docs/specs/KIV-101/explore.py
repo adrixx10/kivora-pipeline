@@ -155,7 +155,9 @@ def own_problem(row, source, date_field, amount_field, rates):
 
 def reject(rejected, source, record_id, reason, row, amount_field):
     amount, original = parse_amount(row[amount_field], source), row[amount_field]
-    shown = f"{amount:.2f}" if amount is not None else "" if original is None else str(original)
+    shown = "" if original is None else str(original)
+    if amount is not None and amount == amount.quantize(CENT):  # con más decimales, como llegó
+        shown = f"{amount:.2f}"
     rejected.append((source, record_id or "", reason, row["_day"], shown, row["currency"] or ""))
 
 
