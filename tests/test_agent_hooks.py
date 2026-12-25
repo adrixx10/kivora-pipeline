@@ -73,6 +73,13 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "git rebase -i HEAD~3", 5),
     ("Bash", "command", "git reset --hard HEAD~1", 5),
     ("Bash", "command", "git add -f .env", 5),
+    # Una opción global de Git no quita la protección (docs/review.md, 5).
+    ("Bash", "command", "git -C . commit --amend -m x", 5),
+    ("Bash", "command", "git -C \"C:/una carpeta\" rebase main", 5),
+    ("Bash", "command", "git -c user.name='A B' push --force", 5),
+    ("Bash", "command", "git --no-pager --git-dir .git reset --hard", 5),
+    ("PowerShell", "command", "git.exe --git-dir=.git add -f .env", 5),
+    ("Bash", "command", "git -C . checkout -- data/inbox", 2),
 ])
 def test_guard_blocks(tool, field, value, rule):
     assert blocked(tool, **{field: value}) == rule
@@ -544,11 +551,29 @@ def test_tag_blocked_with_red_tests(repo):
     ("git tag -l && git tag phase-6", 6),
     ("git tag -d phase-5 && git tag phase-6", 6),
     ("git tag -a phase-6 -m 'opción -d'", 6),
+    ("git -C . tag phase-6", 6),
+    ("git -C . tag -l 'phase-6'", None),
     ("git log phase-2..HEAD", None),
 ])
 def test_tag_detection(command, phase):
     match = gate.TAG_RE.search(command)
     assert (int(match.group(1)) if match else None) == phase
+
+
+@pytest.mark.parametrize("command, detected", [
+    ("git commit -m x", True),
+    ("git add -A && git commit -m x", True),
+    ("git -C . commit -m x", True),
+    ("git -c user.name=\"A B\" --no-pager commit -m x", True),
+    ("git --git-dir .git --work-tree=. commit -m x", True),
+    ("git log --grep commit", False),
+    ("git show HEAD:commit", False),
+    ("git -C commit status", False),
+])
+def test_commit_detection(command, detected):
+    """La puerta y la búsqueda de secretos reconocen el commit con opciones globales."""
+    assert bool(gate.COMMIT_RE.search(command)) is detected
+    assert bool(guard.GIT_COMMIT_RE.search(command)) is detected
 
 
 # ---------------------------------------------------------------------------

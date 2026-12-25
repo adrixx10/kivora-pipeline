@@ -37,9 +37,12 @@ from pathlib import Path
 
 CODE_PATHS = ("kivora/", "sql/", "tests/", "tasks.py", "acceptance/")
 MAX_STOP_BLOCKS = 3
-COMMIT_RE = re.compile(r"\bgit\s+commit\b")
+# `git` con sus opciones globales (-C ruta, -c clave=valor, --no-pager…). Igual que en guard.py.
+GIT = (r"\bgit(?:\.exe)?(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"'])+"
+       r"|(?!(?:-[Cc]|--git-dir|--work-tree|--namespace)\s)-[\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\s\"'])*)?))*\s+")
+COMMIT_RE = re.compile(GIT + r"commit\b")
 # Listar o borrar solo cuenta justo detrás de ese `git tag`: más adelante puede ser otra orden.
-TAG_RE = re.compile(r"\bgit\s+tag\b(?!\s+(?:-l|--list|-d|--delete)\b)[^\n]*?\bphase-(\d+)\b")
+TAG_RE = re.compile(GIT + r"tag\b(?!\s+(?:-l|--list|-d|--delete)\b)[^\n]*?\bphase-(\d+)\b")
 RETIRED_RE = re.compile(r"\bTest-retirado:[ \t]*([^\n\"']+)")
 RESULT_RE =re.compile(r"^\s*(PASS|FAIL)\s+(\S+)", re.MULTILINE)
 

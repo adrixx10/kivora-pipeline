@@ -33,14 +33,17 @@ FORBIDDEN_DIR = "deliveries"
 DELIVERIES_RE = re.compile(r"(?<![\w-])deliveries(?![\w-])", re.IGNORECASE)
 PROTECTED_RE = re.compile(r"(?<![\w-])data[/\\]+(?:inbox|reference)(?![\w-])", re.IGNORECASE)
 DELIVER_RE = re.compile(r"tasks\.py['\"]?\s+deliver\b", re.IGNORECASE)
-GIT_COMMIT_RE = re.compile(r"\bgit\s+commit\b")
+# `git` con sus opciones globales (-C ruta, -c clave=valor, --no-pager…). Igual que en gate.py.
+GIT = (r"\bgit(?:\.exe)?(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree|--namespace)\s+(?:\"[^\"]*\"|'[^']*'|[^\s\"'])+"
+       r"|(?!(?:-[Cc]|--git-dir|--work-tree|--namespace)\s)-[\w-]+(?:=(?:\"[^\"]*\"|'[^']*'|[^\s\"'])*)?))*\s+")
+GIT_COMMIT_RE = re.compile(GIT + r"commit\b")
 
 GIT_RULES = [
-    (re.compile(r"\bgit\s+commit\b[^\n]*--amend\b"), "no se reescribe la historia: nada de `git commit --amend`"),
-    (re.compile(r"\bgit\s+rebase\b"), "no se reescribe la historia: nada de `git rebase`"),
-    (re.compile(r"\bgit\s+push\b[^\n]*(?:\s-f\b|\s--force)"), "no se reescribe la historia: nada de `git push --force`"),
-    (re.compile(r"\bgit\s+reset\b[^\n]*--hard\b"), "`git reset --hard` borra trabajo sin vuelta atrás"),
-    (re.compile(r"\bgit\s+add\b[^\n]*(?:\s-f\b|\s--force\b)"), "`git add -f` saltaría .gitignore, que protege los secretos"),
+    (re.compile(GIT + r"commit\b[^\n]*--amend\b"), "no se reescribe la historia: nada de `git commit --amend`"),
+    (re.compile(GIT + r"rebase\b"), "no se reescribe la historia: nada de `git rebase`"),
+    (re.compile(GIT + r"push\b[^\n]*(?:\s-f\b|\s--force)"), "no se reescribe la historia: nada de `git push --force`"),
+    (re.compile(GIT + r"reset\b[^\n]*--hard\b"), "`git reset --hard` borra trabajo sin vuelta atrás"),
+    (re.compile(GIT + r"add\b[^\n]*(?:\s-f\b|\s--force\b)"), "`git add -f` saltaría .gitignore, que protege los secretos"),
 ]
 SECRET_FILES = (".env", ".claude/settings.local.json")
 
@@ -68,7 +71,7 @@ WRITE_VERBS = {
 }
 COPY_VERBS = {"cp", "ln", "copy-item", "copy", "xcopy", "robocopy"}
 POWERSHELL_WRITERS = {"set-content", "add-content", "out-file", "new-item", "clear-content"}
-GIT_WRITE_SUBCOMMANDS = {"rm", "mv", "restore", "checkout", "clean", "stash", "apply"}
+GIT_WRITE_RE = re.compile(GIT + r"(rm|mv|restore|checkout|clean|stash|apply)\b")
 PREFIXES = {"sudo", "env", "command", "builtin", "nohup", "time", "xargs", "&", "."}
 
 REDIRECT_RE = re.compile(r"(?<![\d&=\-<>])>>?(?![&>])\s*")
@@ -209,8 +212,9 @@ def _check_shell(command, root):
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}`)"
             if verb in COPY_VERBS and args and PROTECTED_RE.search(args[-1]):
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}` hacia ellas)"
-            if verb == "git" and len(tokens) > 1 and tokens[1] in GIT_WRITE_SUBCOMMANDS:
-                return 2, f"data/inbox/ y data/reference/ no se modifican (`git {tokens[1]}`)"
+            git_write = GIT_WRITE_RE.match(segment)
+            if git_write:
+                return 2, f"data/inbox/ y data/reference/ no se modifican (`git {git_write.group(1)}`)"
             if "-delete" in tokens or IN_PLACE_RE.search(segment):
                 return 2, "data/inbox/ y data/reference/ no se modifican"
             for i, token in enumerate(tokens[:-1]):
