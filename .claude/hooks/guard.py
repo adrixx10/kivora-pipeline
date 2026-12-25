@@ -10,6 +10,7 @@ Reglas (las mismas que la tabla de protecciones de docs/report.md):
   3. El agente no lanza entregas (tasks.py deliver).
   4. No se editan ficheros desde el shell: se usan Edit/Write, que enseñan el diff.
   5. No se reescribe la historia ni se suben secretos.
+  6. Los secretos (.env, .claude/settings.local.json) no se leen.
 
 Las órdenes `git commit` solo pasan por la regla 5: así un mensaje que menciona
 deliveries o deliver no se bloquea. Busca patrones: protege de errores, no de
@@ -47,6 +48,10 @@ GIT_RULES = [
     (re.compile(GIT + r"add\b[^\n]*(?:\s-f\b|\s--force\b)"), "`git add -f` saltaría .gitignore, que protege los secretos"),
 ]
 SECRET_FILES = (".env", ".claude/settings.local.json")
+SECRET_PATH_RE = re.compile(r"(?:.*/)?(?:\.env\*?|settings\.local\.json)", re.IGNORECASE)
+SECRET_IN_CODE_RE = re.compile(r"['\"/\\](?:\.env|settings\.local\.json)['\"]", re.IGNORECASE)
+NAMES_ONLY_VERBS = {"git", "ls", "test", "["}  # nombran el fichero, pero no enseñan su contenido
+SECRET_REASON = ".env y .claude/settings.local.json no se leen: si hace falta un dato, pídelo al responsable"
 
 INLINE_PYTHON_RE = re.compile(
     r"\bpython[\d.]*(?:\.exe)?\s+(?:-[A-Za-z]+\s+)*-[A-Za-z]*c\b"  # python -c ...
@@ -242,6 +247,11 @@ def _check_shell(command, root, cwd):
         if verb in CD_VERBS:
             cwd = _resolve(args[0], cwd, root) if args else None
             continue
+        # En grep, el primer argumento es lo que se busca.
+        named = args[1:] if verb in ("grep", "rg", "select-string") else [verb, *args]
+        if verb not in NAMES_ONLY_VERBS and any(
+                SECRET_PATH_RE.fullmatch(_slash(name).lstrip("<")) for name in named):
+            return 6, SECRET_REASON
         targets = [_resolve(a, cwd, root) for a in args]
         if ((verb in WRITE_VERBS and any(_holds_sources(t) for t in targets))
                 or (verb in COPY_VERBS and targets and _in_sources(targets[-1]))
@@ -270,6 +280,8 @@ def _check_shell(command, root, cwd):
 
     if IN_PLACE_RE.search(command):
         return 4, "no se editan ficheros con `sed -i` ni `perl -i`: usa Edit para que el responsable vea el diff"
+    if INLINE_PYTHON_RE.search(command) and SECRET_IN_CODE_RE.search(command):
+        return 6, SECRET_REASON
     if INLINE_PYTHON_RE.search(command) and PYTHON_WRITE_RE.search(command):
         return 4, ("no se escriben ficheros con Python en línea: usa Edit/Write para que el responsable "
                    "vea el diff (el Python en línea de solo lectura sí se puede)")
@@ -320,6 +332,8 @@ def check(tool_name, tool_input, root, cwd=None):
             return 1, "deliveries/ no se lee ni se toca: las entregas las recibe el responsable con tasks.py deliver"
         if tool_name != "Read" and any(_inside(rel, d) for d in READ_ONLY_DIRS):
             return 2, "data/inbox/ y data/reference/ no se modifican: los problemas de los datos se resuelven en el pipeline"
+        if rel in SECRET_FILES:
+            return 6, SECRET_REASON
         return None
 
     if tool_name in ("Grep", "Glob"):
@@ -329,6 +343,8 @@ def check(tool_name, tool_input, root, cwd=None):
                 continue
             if key == "path" and _inside(relative(value, root), FORBIDDEN_DIR):
                 return 1, "deliveries/ no se lee ni se toca"
+            if key == "path" and relative(value, root) in SECRET_FILES:
+                return 6, SECRET_REASON
             if key != "pattern" or tool_name == "Glob":
                 if DELIVERIES_RE.search(str(value)):
                     return 1, "deliveries/ no se lee ni se toca"

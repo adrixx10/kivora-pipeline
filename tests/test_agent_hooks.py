@@ -105,6 +105,15 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "cp /tmp/x.py kivora/refunds.py", 4),
     ("Bash", "command", "mv /tmp/x.py /proyecto/kivora/refunds.py", 4),
     ("PowerShell", "command", "Copy-Item C:\\Temp\\x.py -Destination kivora\\refunds.py -Force", 4),
+    # Leer secretos (docs/review.md, 11).
+    ("Bash", "command", "cat .env", 6),
+    ("Bash", "command", "cd docs && head -3 ../.env", 6),
+    ("Bash", "command", "grep TOKEN .env", 6),
+    ("Bash", "command", "wc -l <.env", 6),
+    ("Bash", "command", "cp .env /tmp/copia", 6),
+    ("Bash", "command", "cat .claude/settings.local.json", 6),
+    ("Bash", "command", "uv run python -c \"print(open('.env').read())\"", 6),
+    ("PowerShell", "command", "Get-Content .claude\\settings.local.json", 6),
 ])
 def test_guard_blocks(tool, field, value, rule):
     assert blocked(tool, **{field: value}) == rule
@@ -118,6 +127,9 @@ def test_guard_blocks(tool, field, value, rule):
     ("Edit", {"file_path": "/proyecto/data/inbox/2026-09-01/orders.csv"}, 2),
     ("Write", {"file_path": "data/reference/fx_rates.csv"}, 2),
     ("Write", {"file_path": "deliveries/delivery-2/nuevo.csv"}, 1),
+    ("Read", {"file_path": "/proyecto/.env"}, 6),
+    ("Grep", {"pattern": "TOKEN", "path": ".env"}, 6),
+    ("Grep", {"pattern": ".", "path": ".claude/settings.local.json"}, 6),
 ])
 def test_guard_blocks_file_tools(tool, tool_input, rule):
     assert blocked(tool, **tool_input) == rule
@@ -175,6 +187,10 @@ def test_guard_understands_windows_paths():
     "cp output/daily_sales.csv output/antes.csv",
     "cp -r data/inbox \"$TMPDIR/inbox\"",
     "git mv docs/a.md docs/b.md",
+    "git check-ignore .env .claude/settings.local.json",
+    "ls -la .env",
+    "grep -rn .env docs",
+    "cat .claude/settings.json",
 ])
 def test_guard_allows_normal_work(command):
     assert blocked("Bash", command=command) is None
