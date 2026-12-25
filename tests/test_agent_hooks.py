@@ -229,6 +229,23 @@ def test_guard_allows_file_tools(tool, tool_input):
 
 
 # ---------------------------------------------------------------------------
+# settings.json
+
+
+def permission_rules(kind, tool):
+    """Los patrones de las reglas de una herramienta: `Bash(git commit *)` -> `git commit *`."""
+    settings = json.loads((HOOKS.parent / "settings.json").read_text(encoding="utf-8"))
+    return {rule[len(tool) + 1:-1] for rule in settings["permissions"][kind]
+            if rule.startswith(tool + "(")}
+
+
+@pytest.mark.parametrize("kind", ["ask", "deny"])
+def test_powershell_asks_and_denies_the_same_as_bash(kind):
+    """PowerShell es otra herramienta, con sus propias reglas (docs/review.md, 10)."""
+    assert permission_rules(kind, "Bash") == permission_rules(kind, "PowerShell")
+
+
+# ---------------------------------------------------------------------------
 # Repositorio temporal y sustitutos de pytest y acceptance
 
 FAKE_PYTEST = """

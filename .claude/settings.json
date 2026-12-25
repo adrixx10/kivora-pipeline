@@ -30,7 +30,14 @@
       "Bash(uv add *)",
       "Bash(uv remove *)",
       "Bash(uv sync *)",
-      "Bash(uv sync)"
+      "Bash(uv sync)",
+      "PowerShell(git commit *)",
+      "PowerShell(git tag *)",
+      "PowerShell(git push *)",
+      "PowerShell(uv add *)",
+      "PowerShell(uv remove *)",
+      "PowerShell(uv sync *)",
+      "PowerShell(uv sync)"
     ],
     "deny": [
       "Read(/deliveries/**)",
@@ -61,7 +68,19 @@
       "Bash(git reset --hard)",
       "Bash(git reset --hard *)",
       "Bash(git add -f *)",
-      "Bash(git add --force *)"
+      "Bash(git add --force *)",
+      "PowerShell(git commit --amend)",
+      "PowerShell(git commit --amend *)",
+      "PowerShell(git rebase)",
+      "PowerShell(git rebase *)",
+      "PowerShell(git push --force)",
+      "PowerShell(git push --force *)",
+      "PowerShell(git push -f)",
+      "PowerShell(git push -f *)",
+      "PowerShell(git reset --hard)",
+      "PowerShell(git reset --hard *)",
+      "PowerShell(git add -f *)",
+      "PowerShell(git add --force *)"
     ]
   },
   "hooks": {
