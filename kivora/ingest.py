@@ -42,7 +42,10 @@ def _parse_csv(text, columns):
 
 
 def _as_text(value):
-    return value if value is None or isinstance(value, str) else json.dumps(value)
+    if isinstance(value, str):
+        # JSON allows half a surrogate pair ("\ud83d"), but SQLite cannot store it.
+        return value.encode("utf-8", "backslashreplace").decode("utf-8")
+    return value if value is None else json.dumps(value)
 
 
 def _parse_json(text, columns):

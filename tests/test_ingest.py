@@ -156,6 +156,21 @@ def test_refund_without_a_field_is_loaded_as_null(inbox, load):
     assert query("SELECT * FROM unreadable_files") == []
 
 
+@pytest.mark.parametrize("field", ["refund_id", "order_id", "refunded_at", "amount", "currency"])
+def test_invalid_unicode_in_a_refund_does_not_stop_the_pipeline(inbox, load, tmp_path, capsys,
+                                                                field):
+    r"""R20: "\ud83d" es JSON válido, pero no se puede guardar en UTF-8. Queda escapado."""
+    refunds = json.loads(REFUNDS)
+    refunds[0][field] = "\ud83d"
+    replace_file(inbox, "refunds.json", json.dumps(refunds).encode("ascii"))
+    query = load()
+    assert query(f"SELECT {field} FROM raw_refunds WHERE _day = '2026-12-16' "
+                 "ORDER BY _row")[0] == (r"\ud83d",)
+    assert query("SELECT * FROM unreadable_files") == []
+    code, _ = run_pipeline(inbox, tmp_path, capsys)
+    assert code == 0
+
+
 @pytest.mark.parametrize("content", [MISSING, b"[]"], ids=["ausente", "lista-vacia"])
 def test_day_without_refunds_is_normal(inbox, load, tmp_path, capsys, content):
     replace_file(inbox, "refunds.json", content)
