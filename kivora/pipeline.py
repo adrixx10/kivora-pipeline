@@ -58,6 +58,10 @@ def run(inbox, reference, out):
         print(f"AVISO: {name} falta o no se puede leer; no se usa ninguna de sus filas")
     for (name,) in unterminated:
         print(f"AVISO: {name} no acaba en salto de línea; se usa, pero puede estar cortado")
+    for day in days:
+        if not ingest.is_day(day):
+            print(f"AVISO: la carpeta {day} no es una fecha AAAA-MM-DD; se usa, "
+                  "pero lo que trae puede quedar en un orden incorrecto")
     for currency, rate in rates:
         print(f"AVISO: fx_rates.csv trae varios tipos para {currency}; se usa el último ({rate})")
     print(f"Días procesados: {len(days)} ({days[0]} .. {days[-1]})" if days else "Sin días.")

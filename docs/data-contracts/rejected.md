@@ -22,7 +22,7 @@ aviso al ejecutar y `quality_report.json`.
 | `source` | texto | `orders` o `refunds` |
 | `record_id` | texto | `order_id` o `refund_id`. Vacío si el registro no lo trae |
 | `reason` | texto | Motivo, de la tabla siguiente |
-| `day` | fecha `AAAA-MM-DD` | Carpeta de `data/inbox/` en la que llegó el registro |
+| `day` | fecha `AAAA-MM-DD` | Carpeta de `data/inbox/` en la que llegó el registro. Si su nombre no es una fecha, sale como está escrito y se avisa al ejecutar |
 | `amount` | texto | Importe original, sin convertir. Con dos decimales si es válido; si no lo es, o si trae más decimales (`10.004`), como llegó |
 | `currency` | texto | Moneda original |
 

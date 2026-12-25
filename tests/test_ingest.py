@@ -307,6 +307,22 @@ def test_no_warning_if_every_csv_ends_in_newline(inbox, tmp_path, capsys):
     assert "AVISO" not in output
 
 
+# --- Carpeta que no es una fecha (P25) --------------------------------------------------
+
+@pytest.mark.parametrize("name", ["2026-9-08", "20261216", "2026-13-01", "2026-12-16 copia"])
+def test_folder_that_is_not_a_date_is_used_with_a_warning(inbox, tmp_path, capsys, name):
+    """Sus ventas cuentan, pero el orden de llegada sale del nombre: hay que avisar."""
+    (inbox / DAY_2).rename(inbox / name)
+    (inbox / name / "orders.csv").write_bytes(ORDERS.replace("K1", "K8").replace("K2", "K9").encode())
+    (inbox / name / "payments.csv").write_bytes(PAYMENTS.replace("K1", "K8").replace("K2", "K9").encode())
+    code, output = run_pipeline(inbox, tmp_path, capsys)
+    warnings = [line for line in output.splitlines() if line.startswith("AVISO")]
+    assert code == 0
+    assert len(warnings) == 1
+    assert name in warnings[0] and "AAAA-MM-DD" in warnings[0]
+    assert "Ventas: 4" in output
+
+
 # --- Moneda repetida en fx_rates.csv (P22) ----------------------------------------------
 
 @pytest.mark.parametrize("rates, gross, refunded, warned", [

@@ -3,7 +3,8 @@
 La tienda online de Kivora deja cada día una carpeta en `data/inbox/` con el
 nombre del día (`data/inbox/2026-09-01/`). Cada carpeta trae los registros
 nuevos o modificados de ese día, no una foto completa. El pipeline trata como un día
-cualquier subcarpeta, se llame como se llame.
+cualquier subcarpeta. Si su nombre no es una fecha `AAAA-MM-DD`, la usa y muestra un aviso: el
+orden de los días sale del nombre, y con `2026-9-08` un dato antiguo puede quedar como el último.
 
 Todas las marcas de tiempo vienen en **UTC**, en formato ISO 8601 con `Z`
 (`2026-09-01T22:10:00Z`). Una fecha sin zona horaria no se puede situar y el registro se

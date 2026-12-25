@@ -3,6 +3,7 @@
 import csv
 import io
 import json
+from datetime import date
 from pathlib import Path
 
 from kivora.values import same_amount
@@ -69,6 +70,14 @@ def _read(path, columns):
     # -sig drops the BOM, if there is one. UnicodeDecodeError is a ValueError.
     text = path.read_bytes().decode("utf-8-sig")
     return (_parse_json if path.suffix == ".json" else _parse_csv)(text, columns)
+
+
+def is_day(name):
+    """YYYY-MM-DD: only then the order of the names is the order of the days."""
+    try:
+        return date.fromisoformat(name).isoformat() == name
+    except ValueError:
+        return False
 
 
 def load_inbox(conn, inbox):
