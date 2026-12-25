@@ -254,6 +254,19 @@ def test_every_unreadable_file_is_named(inbox, load, tmp_path, capsys):
     assert all(name in output for name in names)
 
 
+# --- UTF-8 con BOM: lo que guarda Excel (P21) --------------------------------------------
+
+@pytest.mark.parametrize("name", FILES)
+def test_file_with_bom_is_read_like_the_same_file_without_it(inbox, load, name):
+    source = name.split(".")[0]
+    first = f"SELECT * FROM raw_{source} WHERE _day = '2026-12-16' ORDER BY _row"
+    expected = load()(first)
+    replace_file(inbox, name, FILES[name].encode("utf-8-sig"))
+    query = load()
+    assert query("SELECT * FROM unreadable_files") == []
+    assert query(first) == expected
+
+
 # --- CSV sin salto de línea final: puede estar cortado (P19) -----------------------------
 
 @pytest.mark.parametrize("cut, last_amount", [(1, "20.00"), (4, "20")],

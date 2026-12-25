@@ -64,7 +64,8 @@ def _read(path, columns):
 
     ValueError, csv.Error or OSError if it cannot be read whole.
     """
-    text = path.read_bytes().decode("utf-8")  # UnicodeDecodeError is a ValueError
+    # -sig drops the BOM, if there is one. UnicodeDecodeError is a ValueError.
+    text = path.read_bytes().decode("utf-8-sig")
     return (_parse_json if path.suffix == ".json" else _parse_csv)(text, columns)
 
 

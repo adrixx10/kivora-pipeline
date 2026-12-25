@@ -671,6 +671,7 @@ los de T6, T7 y T9; las demás, en la revisión de la fase 6
 | P18 | ¿Y si una fila de un CSV trae más campos que la cabecera (`10,50` sin comillas)? | Fichero ilegible / rechazar solo la fila / aceptarla | Fichero ilegible, como con las filas cortas | Los valores quedan desplazados: `10,50` contaría como 10.00 sin que nadie lo supiera | Ninguno: `tests/test_ingest.py` |
 | P19 | ¿Y si un CSV no acaba en salto de línea? | Ilegible / usarlo con un aviso / no decir nada | Usarlo, con un aviso al ejecutar. Ningún control falla | Puede estar cortado dentro del último importe (`125.50` queda en `12`), pero también puede estar completo: descartarlo perdería un día entero | Ninguno: `tests/test_ingest.py` |
 | P20 | ¿Y si un texto de `refunds.json` trae un carácter Unicode inválido (`"\ud83d"`)? | Fichero ilegible / sustituirlo / escaparlo | Se guarda escapado, tal como está escrito, y la devolución sigue las reglas normales | Detenía el pipeline (R20). Sustituirlo por `?` podría igualar dos identificadores distintos | Ninguno: `tests/test_ingest.py` |
+| P21 | ¿Y si un fichero UTF-8 empieza por BOM? | Leerlo sin él / ilegible | Leerlo sin él | Es UTF-8 y tiene sus columnas, así que R24 no lo hace ilegible. Es lo que guarda Excel como «CSV UTF-8» | Ninguno: `tests/test_ingest.py` |
 
 ### Consecuencias
 
