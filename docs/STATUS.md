@@ -1,15 +1,15 @@
 # Estado del proyecto
 
-_Actualizado: 2026-12-24._
+_Actualizado: 2026-12-25._
 
 ## Fase actual
 
-Fase 5 (KIV-102) cerrada: hechas las 9 tareas del [plan](specs/KIV-102/plan.md). El tag
-`phase-5` va en el commit de la sesión exportada. La siguiente es la fase 6 (revisar y
-cerrar), sin empezar.
+Fase 6 (revisar y cerrar), en curso. Hecha la [revisión](review.md): 19 hallazgos del subagente
+`revisor`, 15 corregidos y 4 documentados sin cambiar el comportamiento. Falta completar la
+memoria y el `README.md`.
 
 - `uv run python tasks.py acceptance`: 46 de 46 (KIV-101) y 12 de 12 (KIV-102) en verde.
-- `uv run python tasks.py test`: 737 tests en verde.
+- `uv run python tasks.py test`: 842 tests en verde.
 - `uv run python tasks.py check`: sin avisos; pasan los siete controles.
 - `uv run python docs/specs/KIV-101/mutants.py`: 26 de 26 roturas detectadas.
 - `uv run python docs/specs/KIV-102/mutants.py`: 11 de 11.
@@ -83,7 +83,7 @@ que el responsable envíe el aviso a Dirección Comercial.
 - **KIV-101:** están en la sección
   [Aclaraciones](specs/KIV-101/spec.md#aclaraciones) de la especificación, con su
   motivo y sus consecuencias. Incluyen las dos que quedaban pendientes de la fase 1:
-  cliente inexistente (C3) y cambio de país (C2).
+  cliente inexistente (C3) y cambio de país (C2). P18 a P26 son de la revisión de la fase 6.
 - **KIV-102:** D1 a D5 y Q1 a Q5, en las
   [Aclaraciones](specs/KIV-102/spec.md#aclaraciones) de su especificación.
 - **Markdown y no OpenSpec:** la fase 1 ya está en Markdown, y no se añade una
@@ -103,6 +103,8 @@ Ninguna.
 
 1. **Enviar el aviso** a Dirección Comercial (responsable), después de contrastar sus cifras
    de "antes" con el cuadro de mando real.
-2. **Empezar la fase 6,** según [`assignment.md`](../assignment.md): revisión con un revisor
-   distinto de la sesión que escribió el código (`docs/review.md`), `README.md` actualizado,
-   memoria completa y sesiones exportadas.
+2. **Completar la memoria** ([`report.md`](report.md)): secciones 1 (decisiones con el agente),
+   6 (resumen de la revisión) y 7 (qué harías distinto).
+3. **Actualizar `README.md`:** cómo se trabaja en el proyecto con el agente.
+4. **Cerrar:** comprobar que las sesiones exportadas no tienen secretos ni datos personales,
+   exportar la de la fase 6 y crear el tag `phase-6`.
