@@ -105,6 +105,10 @@ def blocked(tool, root=ROOT, **tool_input):
     ("Bash", "command", "cp /tmp/x.py kivora/refunds.py", 4),
     ("Bash", "command", "mv /tmp/x.py /proyecto/kivora/refunds.py", 4),
     ("PowerShell", "command", "Copy-Item C:\\Temp\\x.py -Destination kivora\\refunds.py -Force", 4),
+    # Un prefijo no quita la protección (docs/review.md, ronda 2, 3).
+    ("Bash", "command", "GIT_PAGER=cat git checkout -- data/inbox", 2),
+    ("Bash", "command", "env X=1 git -C \"una carpeta\" restore data/inbox", 2),
+    ("PowerShell", "command", "& git restore data\\inbox", 2),
     # Leer secretos (docs/review.md, 11).
     ("Bash", "command", "cat .env", 6),
     ("Bash", "command", "cd docs && head -3 ../.env", 6),

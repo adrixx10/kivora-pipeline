@@ -253,9 +253,10 @@ def _check_shell(command, root, cwd):
                 SECRET_PATH_RE.fullmatch(_slash(name).lstrip("<")) for name in named):
             return 6, SECRET_REASON
         targets = [_resolve(a, cwd, root) for a in args]
+        git_write = GIT_WRITE_RE.match(shlex.join([verb, *tokens[1:]]))  # sin prefijos, como `X=1`
         if ((verb in WRITE_VERBS and any(_holds_sources(t) for t in targets))
                 or (verb in COPY_VERBS and targets and _in_sources(targets[-1]))
-                or (_in_sources(cwd) and (GIT_WRITE_RE.match(segment) or "-delete" in tokens))):
+                or (_in_sources(cwd) and (git_write or "-delete" in tokens))):
             return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}`)"
         if (verb in COPY_VERBS | MOVE_VERBS and len(args) > 1 and targets[-1] is not None
                 and not _inside(targets[-1], "output") and not _allowed_target(args[-1], root)):
@@ -266,7 +267,6 @@ def _check_shell(command, root, cwd):
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}`)"
             if verb in COPY_VERBS and args and PROTECTED_RE.search(args[-1]):
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`{verb}` hacia ellas)"
-            git_write = GIT_WRITE_RE.match(segment)
             if git_write:
                 return 2, f"data/inbox/ y data/reference/ no se modifican (`git {git_write.group(1)}`)"
             if "-delete" in tokens or IN_PLACE_RE.search(segment):
