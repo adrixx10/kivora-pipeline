@@ -538,6 +538,12 @@ def test_tag_blocked_with_red_tests(repo):
     ("git tag -a phase-3 -m 'cierre'", 3),
     ("git tag -l 'phase-*'", None),
     ("git tag -d phase-4", None),
+    # Listar o borrar en la misma línea no quita la puerta (docs/review.md, 4).
+    ("git tag phase-6 && git tag -l", 6),
+    ("git tag phase-6; git tag --list 'phase-*'", 6),
+    ("git tag -l && git tag phase-6", 6),
+    ("git tag -d phase-5 && git tag phase-6", 6),
+    ("git tag -a phase-6 -m 'opción -d'", 6),
     ("git log phase-2..HEAD", None),
 ])
 def test_tag_detection(command, phase):

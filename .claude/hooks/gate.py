@@ -38,7 +38,8 @@ from pathlib import Path
 CODE_PATHS = ("kivora/", "sql/", "tests/", "tasks.py", "acceptance/")
 MAX_STOP_BLOCKS = 3
 COMMIT_RE = re.compile(r"\bgit\s+commit\b")
-TAG_RE = re.compile(r"\bgit\s+tag\b(?![^\n]*\s(?:-l|--list|-d|--delete)\b)[^\n]*?\bphase-(\d+)\b")
+# Listar o borrar solo cuenta justo detrás de ese `git tag`: más adelante puede ser otra orden.
+TAG_RE = re.compile(r"\bgit\s+tag\b(?!\s+(?:-l|--list|-d|--delete)\b)[^\n]*?\bphase-(\d+)\b")
 RETIRED_RE = re.compile(r"\bTest-retirado:[ \t]*([^\n\"']+)")
 RESULT_RE =re.compile(r"^\s*(PASS|FAIL)\s+(\S+)", re.MULTILINE)
 
