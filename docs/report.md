@@ -44,6 +44,8 @@ una protección que no depende de que el agente se acuerde.
 - **Prohibido:** leer o tocar `deliveries/`, editar `data/inbox/` y `data/reference/`,
   leer `.env` y `settings.local.json`, `tasks.py deliver`, `--amend`, `rebase`,
   `push --force`, `reset --hard` y `add -f`.
+- **PowerShell** tiene las mismas reglas que Bash para preguntar y prohibir: es otra
+  herramienta y no usa las de `Bash(...)` (fase 6).
 
 ### Tabla de protecciones
 
@@ -54,6 +56,7 @@ una protección que no depende de que el agente se acuerde.
 | Modificar `data/inbox/`, `data/reference/` o `deliveries/` | `deny Edit/Write`, regla 2 de `guard.py`, y en la fase 4 `acceptance` y `mutants.py` sobre copias temporales | Permiso, hook y aislamiento | El permiso cubre las herramientas de edición y el hook cubre el shell (`rm`, `mv`, `>`, `sed -i`, `git checkout --`, `--out data/inbox`). Para el propio pipeline no basta con prohibir: se ejecuta sobre una copia, y así un error del código tampoco toca las fuentes |
 | Que el agente lance una entrega | `deny Bash(… tasks.py deliver *)` y regla 3 de `guard.py` | Permiso y hook | Es una acción prohibida siempre, sin excepción para el agente: no se pregunta. El permiso cubre la forma habitual, y el hook las variantes que el prefijo no ve (`cd docs && uv run python ../tasks.py deliver 2`, PowerShell) |
 | Subir secretos | `.gitignore`, `deny git add -f`, `deny Read .env` y regla 5 de `guard.py` | Permiso y hook | `.gitignore` solo se salta con `-f`, que está prohibido. Antes de cada commit, el hook mira el índice por si un secreto ha entrado de otra forma |
+| Leer secretos desde el shell (fase 6) | `deny Read` de `.env` y `settings.local.json`, y regla 6 de `guard.py` | Permiso y hook | El permiso cubre la herramienta Read, pero su documentación no garantiza `Get-Content` ni el Python en línea. El hook mira el comando entero |
 | Reescribir la historia | `deny` de `--amend`, `rebase`, `push --force` y `reset --hard`, repetido en la regla 5 de `guard.py` | Permiso y hook | Es irreversible y está prohibido en `CLAUDE.md`. Se niega, no se pregunta: una confirmación con prisa no debería poder hacerlo |
 | Dar una tarea por terminada sin pasar test ni `acceptance` | Puerta de commit de `gate.py`, puerta de tag y skill `cerrar-tarea` | Hook y skill | Una tarea se cierra con su commit, así que el hook comprueba en ese momento, siempre y sin depender del agente. Lo que pide criterio (si los escenarios nuevos son los que anunciaba la tarea, el registro en la memoria) no lo puede decidir un hook: lo hace el skill |
 | `acceptance` en rojo hasta T9, sin bloquear las tareas intermedias | La foto que guarda cada commit aceptado, el Stop que solo mira retrocesos y el tag `phase-4`, que exige código 0 | Hook | "Lo que estaba en verde no vuelve a rojo" es una regla mecánica, y deja cerrar T2 con 20 escenarios en rojo si ninguno ha retrocedido. Lo estricto se deja para el final de la fase, en el tag. Un test nuevo en rojo (paso 1 del TDD) no bloquea el Stop |
@@ -78,8 +81,9 @@ en las 13 tareas. Con el hook la comprobación ocurre sin pedirla, y cuando bloq
 explica el motivo, así que el agente puede corregir en lugar de insistir.
 
 **Cómo funciona la señal de parada.**
-- **Puerta de commit.** Si hay cambios en `kivora/`, `sql/`, `tests/`, `tasks.py` o
-  `acceptance/`, exige todos los tests en verde y ningún escenario de la foto en rojo.
+- **Puerta de commit.** Si hay cambios en `kivora/`, `sql/`, `tests/`, `tasks.py`,
+  `acceptance/` o, desde la fase 6, en lo demás que usan los tests (hooks, `settings.json`,
+  `docs/specs/`, `data/` y dependencias), exige todos los tests en verde y ningún escenario de la foto en rojo.
 - **Foto.** Tras un commit aceptado, se guarda qué tests y qué escenarios pasaban
   (`.claude/state/snapshot.json`). Si el responsable rechaza el commit en la pregunta,
   la foto no cambia.
@@ -160,7 +164,10 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
   Probar el índice exigiría montar una copia en cada commit. Lo cubre el paso 2 de
   `cerrar-tarea`, y `git status` después del commit.
 - **Falsos positivos aceptados:** buscar la palabra suelta `deliveries` con grep también
-  se bloquea.
+  se bloquea. También un `git add` seguido, en la misma línea, de un commit cuyo mensaje cita
+  una opción de forzar (pasó en la fase 6): se separan las dos órdenes.
+- **Los permisos no ven `git -C . push`:** comparan el principio de la orden. Los hooks sí
+  reconocen las opciones globales, pero la pregunta antes de un push depende del permiso.
 - **`--dangerously-skip-permissions` o el modo `bypassPermissions`** desactivan los
   permisos. Los hooks siguen activos, pero no conviene contar con ello.
 - **La foto no se versiona** (`.claude/state/`). En un clon nuevo no existe hasta el
@@ -169,7 +176,8 @@ compartir sus puntos ciegos. Sus hallazgos son propuestas: decide el responsable
 ### Cómo se ha probado
 
 **Automático.** `tests/test_agent_hooks.py` forma parte de `uv run python tasks.py test`.
-Tiene 112 casos; la suite tiene 116 porque incluye los 4 de `tests/test_pipeline.py`:
+Al cerrar la fase 3 tenía 112 casos, de los 116 de la suite; tras la revisión de la fase 6
+tiene 203, de 842:
 - Lo que se bloquea, regla a regla.
 - El trabajo normal de la fase 4 que no se puede bloquear: la orden de Plataforma con
   `--out output`, `git add` de ficheros del proyecto, los scripts de `docs/`, leer
@@ -179,7 +187,7 @@ Tiene 112 casos; la suite tiene 116 porque incluye los 4 de `tests/test_pipeline
   sale con 2, 1 y 0, con retroceso y sin él.
 
 No depende de Claude Code, Git Bash, `uv` ni Windows: usa `sys.executable`, `tmp_path` y
-un repositorio Git temporal, con sustitutos de pytest y `acceptance`. Tarda unos 8 s en
+un repositorio Git temporal, con sustitutos de pytest y `acceptance`. Tarda unos 20 s en
 Windows, sobre todo por las llamadas a `git`.
 
 **En vivo** (Claude Code en Windows 11, 2026-12-22):

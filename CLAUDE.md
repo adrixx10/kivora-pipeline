@@ -80,7 +80,7 @@ uv run python docs/analysis/contract_reference.py   # cifras del contrato, días
 `.claude/settings.json` fija los permisos y los hooks; el porqué está en
 [`docs/report.md`](docs/report.md#2-configuración-del-agente).
 
-- `guard.py` bloquea leer `deliveries/`, modificar las fuentes, lanzar entregas,
+- `guard.py` bloquea leer `deliveries/` y los secretos, modificar las fuentes, lanzar entregas,
   editar desde el shell y reescribir la historia. Si te bloquea, no lo rodees:
   usa la alternativa que indica el motivo o pregunta.
 - `gate.py` exige tests en verde y que ningún escenario de `acceptance` retroceda al
